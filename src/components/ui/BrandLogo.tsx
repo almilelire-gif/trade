@@ -26,7 +26,7 @@ export function BrandLogo({ className, size = 17 }: { className?: string; size?:
           d="M20 2C20.77 45.16 24.84 49.23 35 50C24.84 50.77 20.77 54.84 20 98C19.23 54.84 15.16 50.77 5 50C15.16 49.23 19.23 45.16 20 2Z"
         />
       </svg>
-      <span style={{ marginLeft: "0.1em", marginRight: "-0.26em" }} aria-hidden>
+      <span style={{ marginLeft: "0.1em", marginRight: "-0.26em", transform: "translateY(-0.06em)" }} aria-hidden>
         NVERSUM
       </span>
       <span className="sr-only">Inversum</span>
