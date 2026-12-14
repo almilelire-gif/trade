@@ -39,7 +39,7 @@ export function defaultTrader(username: string): Trader {
   return {
     username,
     displayName: username,
-    bio: "Nuevo en Pulso. Cartera simulada.",
+    bio: "Nuevo en Inversum. Cartera simulada.",
     style: "SWING",
     avatarColor: colors[h % colors.length],
     portfolioType: "SIMULATED",

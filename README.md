@@ -1,4 +1,4 @@
-# Pulso · Mercados en un vistazo
+# Inversum · Mercados en un vistazo
 
 Web de inteligencia de mercado y seguimiento social para inversores y traders, **100 % viable con infraestructura y datos gratuitos**. El diseño es minimalista y habla en lenguaje claro: cada bloque responde a *quién* (logo y nombre), *qué* (precio y variación, o titular) y *por qué importa* (una sola etiqueta: «Subiendo fuerte», «Noticia clave», «Muy comentado»…). El detalle avanzado está en la ficha lateral o tras «Ver más detalles».
 

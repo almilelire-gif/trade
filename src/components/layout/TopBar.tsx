@@ -17,7 +17,7 @@ export function TopBar() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-3 md:gap-5 md:px-6">
-        <Link href="/" className="mr-1 shrink-0" aria-label="Pulso - inicio">
+        <Link href="/" className="mr-1 shrink-0" aria-label="Inversum - inicio">
           <BrandLogo />
         </Link>
 
