@@ -17,8 +17,9 @@
 | **Contraste** | Cada noticia se agrupa en una **historia**. La historia pasa por los estados *Rumor → Publicado → Contrastado → Oficial*, según cuántas fuentes **independientes** la confirman y si hay fuente primaria. | 0 € |
 | **Idioma** | **Sin traducción automática:** cada noticia se muestra en su idioma original (titular y extracto tal cual). La interfaz sigue en español. | 0 € |
 | **IA** | Solo **local** y solo para analizar, no para redactar: sentimiento financiero y similitud entre noticias (para agrupar y contrastar). Los resúmenes con IA quedan como opción desactivada (§4.5). | 0 € |
-| **Acceso HTTPS sin dominio** | Subdominio gratuito de **DuckDNS** (p. ej. `inversum.duckdns.org`) más **Caddy**, que obtiene y renueva solo el certificado de Let's Encrypt. Cuando haya dominio propio, se cambia en 5 minutos. | 0 € |
-| **Entrega** | Tiempo real en la web por **SSE**, alertas por **bot de Telegram** y **notificaciones push** al móvil (PWA). | 0 € |
+| **Dirección pública** | Los usuarios solo ven **`trade-zeta-azure.vercel.app`** (renombrable gratis a otro `*.vercel.app` libre, p. ej. `inversum.vercel.app`). El servidor de noticias **no se expone a los usuarios**: solo Vercel habla con él, por HTTPS y con una clave secreta. | 0 € |
+| **HTTPS del servidor sin dominio** | **Caddy** con certificado de Let's Encrypt **para la IP** de la máquina (Let's Encrypt emite ya certificados de IP de corta duración y Caddy los renueva solo). Alternativa si fallara: subdominio gratuito de DuckDNS. | 0 € |
+| **Entrega** | Web: consulta cada 5 s a Vercel con **caché compartida de 5 s** (el coste no crece con el número de usuarios). Alertas **instantáneas** por **bot de Telegram** y **notificaciones push** (PWA), que salen directamente del servidor. | 0 € |
 | **Latencia objetivo** | Fuentes de origen: **< 60 s** desde que se publican (< 15 s en datos macro programados). Medios: **< 2 min**. | — |
 
 **Lo único que no se puede conseguir gratis** es la velocidad de un terminal Bloomberg o de las agencias de pago, ni las exclusivas que nacen en X (Twitter). El plan compensa con fuentes de origen y con detección de lo programado, y deja preparada la conexión de fuentes de pago para cuando los usuarios lo justifiquen (§12).
@@ -62,14 +63,14 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
                     │                   │ (historias)    │            └──────────────────┘              │
                     │                   └───────┬────────┘                                              │
                     │                   ┌───────▼────────┐                                              │
-                    │                   │ API + SSE      │◀── Caddy (HTTPS) · inversum.duckdns.org     │
+                    │                   │ API privada    │◀── Caddy (HTTPS por IP) + clave secreta     │
                     │                   └────────────────┘                                              │
                     └──────────────────────────────────────────────────────────────────────────────────┘
                                                 │
                               ┌─────────────────┴──────────────────┐
                               ▼                                    ▼
                     Web en Vercel (Next.js)              Navegador / PWA del usuario
-                    /api/feed → motor (o RSS directo         (SSE en tiempo real)
+                    /api/feed → motor (o RSS directo         (consulta cada 5 s a
                     si el motor no responde)
 ```
 
@@ -82,7 +83,12 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
 - **Todo en TypeScript**, el mismo lenguaje que la web, para reutilizar `src/services/nlp`.
   - Los modelos de IA locales corren en Node con **ONNX Runtime / transformers.js**, sin segundo lenguaje.
 - **PostgreSQL como cola de trabajos** (con `pg-boss`) y como **bus de eventos** (`LISTEN/NOTIFY`): no hace falta Redis ni Kafka. Con 10.000–50.000 noticias al día va sobrado.
-- **Caddy + DuckDNS** publica la API con HTTPS sin comprar dominio: DuckDNS da un subdominio gratuito que apunta a la IP de la máquina y Caddy gestiona el certificado solo. Solo se abren los puertos 80 y 443 (en la lista de seguridad de Oracle y en el cortafuegos de la máquina); la base de datos y el resto de servicios no son accesibles desde fuera.
+- **Sin dominio propio:** la cara pública es la de Vercel (`trade-zeta-azure.vercel.app`). El servidor de Oracle solo atiende a Vercel:
+  - HTTPS con **Caddy** y certificado de Let's Encrypt emitido para la IP de la máquina (renovación automática). Si en algún momento no se pudiera, se usa un subdominio gratuito de DuckDNS.
+  - Toda petición debe llevar la cabecera `Authorization: Bearer <ENGINE_TOKEN>`. La clave está solo en las variables de entorno de Vercel y del servidor, nunca en el código.
+  - Solo se abren los puertos 80 y 443 (lista de seguridad de Oracle y cortafuegos de la máquina); la base de datos y el resto de servicios no son accesibles desde fuera.
+- **Por qué la web no se conecta en directo al servidor:** las funciones de Vercel Hobby tienen un máximo de 5 min por ejecución y un cupo mensual de invocaciones (1 millón según su documentación, aunque algunas páginas dicen 100.000). Una conexión abierta por usuario agotaría el cupo con pocos usuarios. Con caché compartida, Vercel llama al motor como máximo una vez cada 5 s, haya 10 o 10.000 usuarios (~520.000 llamadas/mes en el peor caso, dentro del cupo de 1 millón; si el cupo real fuera 100.000, se sube la caché a 30 s).
+- Cuando haya dominio propio, se puede añadir conexión en directo (SSE) desde el navegador al servidor, sin pasar por Vercel.
 - Con dominio propio en el futuro, se puede pasar a Cloudflare Tunnel (sin puertos abiertos) cambiando solo la configuración de entrada.
 
 ### 2.2 Servicios (Docker Compose en la máquina virtual)
@@ -94,8 +100,8 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
 | `analyzer` | Normaliza, extrae tickers y entidades, detecta idioma, calcula sentimiento y vectores semánticos. |
 | `clusterer` | Agrupa en historias, calcula el estado de contraste y la puntuación de impacto. |
 | `notifier` | Evalúa reglas (globales y de cada usuario) y envía Telegram y Web Push. |
-| `api` | REST (`/news`, `/stories`, `/sources/health`) y **SSE** (`/stream`). |
-| `caddy` | Proxy HTTPS con certificado automático para el subdominio de DuckDNS; actualiza la IP en DuckDNS si cambia. |
+| `api` | REST privada (`/news?since=…`, `/stories`, `/sources/health`, `/push/subscribe`), solo con clave. |
+| `caddy` | Proxy HTTPS con certificado automático para la IP de la máquina (o subdominio DuckDNS como alternativa). |
 | `backup` | `pg_dump` cada noche a Oracle Object Storage (incluido en el plan gratuito; comprobar el cupo en la consola), comprimido y cifrado. |
 | `uptime-kuma` | Vigila los servicios y la frescura de cada fuente; avisa por Telegram si algo para. |
 
@@ -290,16 +296,16 @@ PostgreSQL 16 con `pgvector` y `pg_trgm`. Tablas principales:
 
 ## 6. Entrega en tiempo real
 
-1. **En la web (SSE):**
-   - El navegador abre `GET /stream` contra el motor (`https://inversum.duckdns.org/stream`).
-   - Cada historia nueva o que sube de estado llega al instante.
-   - Lleva latido cada 25 s y reconexión automática con `Last-Event-ID`, para no perder nada.
-   - Cada noticia muestra **«detectada hace 12 s»**.
+1. **En la web:**
+   - El navegador consulta `trade-zeta-azure.vercel.app/api/feed/latest?since=…` cada 5 s (solo con la pestaña visible).
+   - Vercel responde desde su caché compartida (`s-maxage=5`); como mucho una vez cada 5 s pide al motor lo nuevo.
+   - Retraso añadido en la web: **≤ 10 s**. Las alertas de Telegram y push no pasan por aquí y son instantáneas.
+   - Cada noticia muestra **«detectada hace 12 s»**, calculado con la hora de detección del motor.
 2. **Bot de Telegram (prioridad 1 en alertas):**
    - Gratis, instantáneo y muy usado por inversores.
    - El usuario vincula su cuenta y elige activos, tipos de noticia e impacto mínimo.
 3. **Notificaciones push (PWA):**
-   - Con claves VAPID propias y sin servicios de terceros.
+   - Con claves VAPID propias y sin servicios de terceros. Funcionan con el dominio `vercel.app`: el navegador se suscribe en la web, Vercel pasa la suscripción al motor y el motor envía las notificaciones directamente.
    - En iPhone solo funcionan si el usuario **añade la web a la pantalla de inicio** (iOS 16.4 o posterior), y el permiso se pide tras pulsar un botón.
    - Hay que verificar el comportamiento en la UE antes de prometerlo.
 4. **Resumen por correo** diario o semanal (opcional, más adelante).
@@ -316,7 +322,7 @@ PostgreSQL 16 con `pgvector` y `pg_trgm`. Tablas principales:
 
 - `/api/feed` en Vercel pide al motor `GET /news?since=…` con un tiempo máximo de 1,5 s.
   - **Si no responde, usa el código actual** (lectura directa de RSS): degradación elegante, sin pantalla vacía.
-- El componente «Última hora» se suscribe a `/stream` y añade las noticias con una animación discreta.
+- El componente «Última hora» consulta `/api/feed/latest` cada 5 s (con caché compartida en Vercel) y añade las noticias con una animación discreta.
 - La ficha de cada noticia muestra el estado de contraste, la cronología de fuentes, el enlace al documento oficial y la reacción del mercado.
 - **Panel de salud de fuentes** (ampliación del actual «En directo»): fuentes activas, última noticia de cada una y latencia media.
 - **Página de alertas:** reglas, conexión con Telegram y activación de push.
@@ -383,7 +389,7 @@ Cada fase termina con algo **usable en producción**.
 
 - Cuenta de Oracle Cloud y máquina ARM con Ubuntu, Docker, cortafuegos y actualizaciones automáticas.
 - PostgreSQL con `pgvector`, copias a R2 y prueba de restauración.
-- Subdominio gratuito de DuckDNS, Caddy con HTTPS automático, puertos 80/443 abiertos (nada más) y Uptime Kuma con alertas a Telegram.
+- Caddy con HTTPS automático para la IP de la máquina, clave secreta `ENGINE_TOKEN` en Vercel y en el servidor, puertos 80/443 abiertos (nada más) y Uptime Kuma con alertas a Telegram.
 - Repositorio: carpeta `engine/` con Docker Compose, migraciones y CI de imágenes ARM.
 
 **Listo cuando:** la máquina responde por HTTPS, la base de datos tiene copia y hay alertas de caída.
@@ -399,7 +405,7 @@ Cada fase termina con algo **usable en producción**.
 
 ### Fase 2 · Tiempo real y alertas (semana 2)
 
-- SSE en la web y «detectada hace X s».
+- Actualización automática de la web cada 5 s con caché compartida y «detectada hace X s».
 - Bot de Telegram con reglas por activo e impacto.
 - Calendario económico y de resultados con **modo ráfaga**.
 - Bluesky Jetstream y WebSub.
@@ -448,7 +454,7 @@ Cada fase termina con algo **usable en producción**.
 1. **Crear una cuenta de Oracle Cloud.**
    - Pide tarjeta para verificar identidad, pero no cobra si nos mantenemos en Always Free.
    - Recomiendo pasarla a *Pay As You Go* para evitar el reclamo por inactividad, siempre que estés de acuerdo.
-2. **Una cuenta gratuita en DuckDNS** (se entra con Google o GitHub) y elegir el subdominio, por ejemplo `inversum`. El código que te da se guarda solo en el servidor. Sin dominio de pago.
+2. **Nada más para la dirección:** se usa `trade-zeta-azure.vercel.app`. Si quieres un nombre más bonito sin pagar, puedes cambiarlo en Vercel (Settings → Domains) a otro `*.vercel.app` libre, por ejemplo `inversum.vercel.app`.
 3. **Crear un bot de Telegram** con @BotFather (2 minutos). El token se guarda solo en el servidor, nunca en el código.
 4. **Un buzón de correo dedicado** para las alertas de la CNMV y otros boletines (fase 4).
 
@@ -468,6 +474,10 @@ Con eso, empiezo por la **Fase 0 y la Fase 1**.
   - [Límites (repo oficial de docs)](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/docs/workers/platform/limits.mdx)
   - [Crontap](https://crontap.com/blog/cloudflare-workers-cron-minute-limit)
 - [Vercel Cron, uso y precios](https://vercel.com/docs/cron-jobs/usage-and-pricing)
+- Vercel:
+  - [Límite de espera del proxy (120 s)](https://vercel.com/changelog/cdn-origin-timeout-increased-to-two-minutes)
+  - [Plan Hobby](https://vercel.com/docs/plans/hobby)
+- [Caddy, HTTPS automático](https://caddyserver.com/docs/automatic-https) y [certificados de IP de Let's Encrypt con Caddy](https://caddy.community/t/testing-new-lets-encrypt-ip-certificates/31577)
 - [Google Cloud Free Tier](https://docs.cloud.google.com/free)
 - SEC EDGAR:
   - [Acceso a datos](https://www.sec.gov/os/accessing-edgar-data)
