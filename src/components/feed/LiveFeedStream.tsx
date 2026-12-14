@@ -2,13 +2,14 @@
 // Stream cronológico inverso con pausa/reanudar y contador "X nuevas
 // actualizaciones" (no salta el scroll mientras lees).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Pause, Play, Radio, Search, Inbox } from "lucide-react";
+import { ArrowUp, Pause, Play, Newspaper, Search, Inbox } from "lucide-react";
 import { useFeed, useMarket } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
 import type { FeedItem } from "@/lib/types";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
+import { SectionHeader } from "@/components/ui/PageHeader";
 import { FeedCard } from "./FeedCard";
 import { FeedFilters } from "./FeedFilters";
 import { applyFeedFilter, type FeedFilter } from "./feedFilters";
@@ -20,6 +21,9 @@ export function LiveFeedStream({
   initialFilter = "all",
   limit = 120,
   header = true,
+  tabs,
+  title = "Última hora",
+  subtitle = "Noticias y redes, clasificadas automáticamente",
 }: {
   className?: string;
   dense?: boolean;
@@ -27,6 +31,9 @@ export function LiveFeedStream({
   initialFilter?: FeedFilter;
   limit?: number;
   header?: boolean;
+  tabs?: FeedFilter[];
+  title?: string;
+  subtitle?: string;
 }) {
   const { data, isLoading, isError } = useFeed();
   const { map } = useMarket();
@@ -71,25 +78,32 @@ export function LiveFeedStream({
   return (
     <section className={cn("panel flex min-h-0 flex-col", className)}>
       {header && (
-        <div className="panel-header">
-          <div className="panel-title">
-            <Radio className="h-3.5 w-3.5" /> Live Pulse
-            <span className="num font-normal normal-case tracking-normal text-dim">· {data?.items.length ?? 0} ítems</span>
-          </div>
-          <button onClick={() => setPaused((p) => !p)} className={cn("btn h-7 px-2 text-[11px]", paused && "border-warn/40 text-warn")} aria-pressed={paused}>
-            {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-            {paused ? "Reanudar" : "Pausar"}
-          </button>
-        </div>
+        <SectionHeader
+          icon={Newspaper}
+          tone="orange"
+          title={title}
+          subtitle={subtitle}
+          right={
+            <button
+              onClick={() => setPaused((p) => !p)}
+              className={cn("btn btn-ghost h-9 w-9 px-0", paused && "text-warn")}
+              aria-pressed={paused}
+              title={paused ? "Reanudar actualizaciones" : "Pausar actualizaciones"}
+              aria-label={paused ? "Reanudar" : "Pausar"}
+            >
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            </button>
+          }
+        />
       )}
-      <div className="space-y-2 border-b border-line px-3 py-2">
+      <div className="space-y-3 border-b border-line/50 px-5 pb-3">
         {showSearch && (
           <label className="relative block">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-dim" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrar por texto, $ticker o fuente…" className="input pl-8" />
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-dim" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Busca por palabra, empresa o fuente…" className="input pl-9" />
           </label>
         )}
-        <FeedFilters value={filter} onChange={setFilter} counts={{ high: highCount }} />
+        <FeedFilters value={filter} onChange={setFilter} counts={{ high: highCount }} only={tabs} />
       </div>
       <div className="relative min-h-0 flex-1">
         {pending > 0 && (
@@ -101,9 +115,9 @@ export function LiveFeedStream({
           {isLoading ? (
             <SkeletonRows rows={7} />
           ) : isError && !data ? (
-            <EmptyState icon={Inbox} title="No se pudo cargar el feed" body="Reintentando automáticamente…" />
+            <EmptyState icon={Inbox} title="No se pudieron cargar las noticias" body="Reintentando automáticamente…" />
           ) : visible.length === 0 ? (
-            <EmptyState icon={Inbox} title="Nada por aquí" body={filter === "watchlist" ? "No hay noticias de tus activos en seguimiento todavía." : "Prueba con otro filtro."} />
+            <EmptyState icon={Inbox} title="Nada por aquí" body={filter === "watchlist" ? "Aún no hay noticias de tus favoritos. Añade activos con el corazón ♥." : "Prueba con otro filtro."} />
           ) : (
             visible.map((it) => <FeedCard key={it.id} item={it} quotes={map} dense={dense} />)
           )}

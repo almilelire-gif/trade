@@ -8,6 +8,8 @@ import { Change } from "@/components/ui/Price";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatPrice } from "@/lib/format";
 import { SideBadge } from "@/components/social/TradeFeedCard";
+import { AssetLogo } from "@/components/ui/AssetLogo";
+import { SectionHeader } from "@/components/ui/PageHeader";
 
 export function PaperPortfolio() {
   const { paper, closePaper } = useUser();
@@ -26,78 +28,60 @@ export function PaperPortfolio() {
 
   return (
     <section className="panel">
-      <div className="panel-header">
-        <div className="panel-title">
-          <Wallet className="h-3.5 w-3.5" /> Mi cartera virtual
-          <span className="rounded border border-brand/30 bg-brand/10 px-1.5 text-[10px] text-[#60a5fa]">SIMULADA</span>
-        </div>
-      </div>
-      <div className="grid grid-cols-3 divide-x divide-line border-b border-line text-xs">
+      <SectionHeader icon={Wallet} tone="blue" title="Mi cartera simulada" subtitle="Practica sin riesgo: dinero virtual con precios reales" />
+      <div className="mx-5 mb-4 grid grid-cols-3 gap-3">
         {[
           ["Invertido", `${formatPrice(invested, 0)} $`, null],
-          ["P&L abierto", `${pnlOpen >= 0 ? "+" : ""}${formatPrice(pnlOpen, 2)} $`, pnlOpen],
-          ["P&L realizado", `${pnlClosed >= 0 ? "+" : ""}${formatPrice(pnlClosed, 2)} $`, pnlClosed],
+          ["Ganancia abierta", `${pnlOpen >= 0 ? "+" : ""}${formatPrice(pnlOpen, 2)} $`, pnlOpen],
+          ["Ganancia cerrada", `${pnlClosed >= 0 ? "+" : ""}${formatPrice(pnlClosed, 2)} $`, pnlClosed],
         ].map(([l, v, n]) => (
-          <div key={l as string} className="p-3">
-            <p className="text-[10px] text-dim">{l}</p>
-            <p className={`num mt-0.5 text-sm font-semibold ${n == null ? "text-fg" : (n as number) >= 0 ? "text-bull" : "text-bear"}`}>{v}</p>
+          <div key={l as string} className="rounded-xl bg-canvas/60 p-3">
+            <p className="text-xs text-dim">{l}</p>
+            <p className={`num mt-1 text-base font-semibold ${n == null ? "text-fg" : (n as number) >= 0 ? "text-bull" : "text-bear"}`}>{v}</p>
           </div>
         ))}
       </div>
       {!rows.length ? (
-        <EmptyState icon={Wallet} title="Sin posiciones virtuales" body="Usa “Simular copia” en la actividad de traders o “Simular compra” en la ficha de un activo para probar estrategias sin riesgo." />
+        <EmptyState icon={Wallet} title="Tu cartera está vacía" body="Pulsa “Simular en mi cartera” en cualquier trade de la comunidad, o “Simular compra” en la ficha de un activo." />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-xs">
-            <thead className="text-[10px] uppercase tracking-wider text-dim">
-              <tr className="border-b border-line">
-                <th className="py-2 pl-3 text-left font-medium">Activo</th>
-                <th className="px-2 text-left font-medium">Lado</th>
-                <th className="px-2 text-right font-medium">Entrada</th>
-                <th className="px-2 text-right font-medium">Actual/Salida</th>
-                <th className="px-2 text-right font-medium">P&amp;L</th>
-                <th className="px-2 text-left font-medium">Origen</th>
-                <th className="pr-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ p, px, ret }) => (
-                <tr key={p.id} className={`border-b border-line/60 ${p.closedAt ? "opacity-60" : ""}`}>
-                  <td className="py-2 pl-3">
-                    <button onClick={() => openAsset(p.symbol)} className="num font-semibold hover:underline">
-                      {p.symbol}
-                    </button>
-                    <span className="num ml-2 text-dim">{formatPrice(p.notional, 0)} $</span>
-                  </td>
-                  <td className="px-2">
-                    <SideBadge side={p.side} />
-                  </td>
-                  <td className="num px-2 text-right">{formatPrice(p.entryPrice)}</td>
-                  <td className="num px-2 text-right">{formatPrice(px)}</td>
-                  <td className="px-2 text-right">
-                    <Change value={ret * 100} className="font-semibold" />
-                  </td>
-                  <td className="px-2 text-muted">
-                    {p.copiedFrom ? (
+        <ul className="px-3 pb-3">
+          {rows.map(({ p, px, ret }) => (
+            <li key={p.id} className={`flex items-center gap-3 rounded-xl px-2 py-2.5 ${p.closedAt ? "opacity-60" : ""}`}>
+              <button onClick={() => openAsset(p.symbol)} className="shrink-0">
+                <AssetLogo symbol={p.symbol} size={36} />
+              </button>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <button onClick={() => openAsset(p.symbol)} className="truncate text-sm font-semibold hover:underline">
+                    {map[p.symbol]?.name ?? p.symbol}
+                  </button>
+                  <SideBadge side={p.side} />
+                </span>
+                <span className="mt-0.5 block text-xs text-dim">
+                  <span className="num">{formatPrice(p.notional, 0)} $</span> a <span className="num">{formatPrice(p.entryPrice)}</span>
+                  {p.copiedFrom && (
+                    <>
+                      {" "}
+                      · idea de{" "}
                       <Link href={`/trader/${p.copiedFrom}`} className="hover:underline">
                         @{p.copiedFrom}
                       </Link>
-                    ) : (
-                      "Manual"
-                    )}
-                  </td>
-                  <td className="py-2 pr-3 text-right">
-                    {!p.closedAt && (
-                      <button onClick={() => closePaper(p.id, map[p.symbol]?.price ?? p.entryPrice)} className="btn h-6 px-2 text-[11px]">
-                        Cerrar
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </>
+                  )}
+                </span>
+              </span>
+              <span className="text-right">
+                <Change value={ret * 100} digits={1} className="block text-sm font-semibold" />
+                <span className="num text-[11px] text-dim">{p.closedAt ? "cerrada" : formatPrice(px)}</span>
+              </span>
+              {!p.closedAt && (
+                <button onClick={() => closePaper(p.id, map[p.symbol]?.price ?? p.entryPrice)} className="btn h-8 px-3">
+                  Cerrar
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

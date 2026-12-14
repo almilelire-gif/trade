@@ -78,6 +78,7 @@ export function mergeQuote(sim: AssetQuote, layers: { patch: QuotePatch; staleTo
     if (patch.change1m != null && Number.isFinite(patch.change1m)) q.change1m = patch.change1m;
     if (patch.volume != null && patch.volume > 0) q.volume = patch.volume;
     if (patch.marketCap != null && patch.marketCap > 0) q.marketCap = patch.marketCap;
+    if (patch.logo) q.logo = patch.logo;
     if (patch.spark?.length) {
       q.spark = patch.spark;
       realSpark = true;

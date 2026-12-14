@@ -25,22 +25,22 @@ export function LiveStatus() {
   const state: "live" | "stale" | "down" | "loading" =
     market.isError && !market.data ? "down" : age == null ? "loading" : age < 30 ? "live" : age < 120 ? "stale" : "down";
   const dot = { live: "bg-bull", stale: "bg-warn", down: "bg-bear", loading: "bg-dim" }[state];
-  const label = { live: "LIVE", stale: "RETRASO", down: "SIN CONEXIÓN", loading: "CONECTANDO" }[state];
+  const label = { live: "En vivo", stale: "Con retraso", down: "Sin conexión", loading: "Conectando" }[state];
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="flex h-8 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[11px] hover:bg-elevated" aria-expanded={open}>
+      <button onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm text-muted transition-colors hover:bg-surface hover:text-fg" aria-expanded={open} title="Estado de las fuentes de datos">
         <span className="relative flex h-2 w-2">
           {state === "live" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bull opacity-60" />}
           <span className={cn("relative inline-flex h-2 w-2 rounded-full", dot)} />
         </span>
-        <span className="font-semibold tracking-wider text-fg">{label}</span>
-        <span className="num hidden text-dim lg:inline">{age != null ? `· hace ${age}s` : ""}</span>
+        <span className="hidden font-medium md:inline">{label}</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-80 animate-fade-in rounded-lg border border-line bg-elevated p-3 shadow-2xl shadow-black/60">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Estado de las fuentes</p>
-          <Row label="WebSocket Binance (cripto)" ok={wsLive} detail={market.live.status} />
+        <div className="absolute right-0 top-10 z-50 w-80 animate-fade-in rounded-xl border border-line bg-elevated p-4 shadow-2xl shadow-black/60">
+          <p className="text-sm font-semibold text-fg">¿De dónde salen los datos?</p>
+          <p className="mb-3 text-xs text-dim">{age != null ? `Última actualización hace ${age}s` : "Conectando…"}</p>
+          <Row label="Binance en tiempo real (cripto)" ok={wsLive} detail={market.live.status} />
           {(market.data?.sources ?? []).map((s) => (
             <SourceRow key={s.id} s={s} />
           ))}
@@ -52,7 +52,7 @@ export function LiveStatus() {
             ))}
           </div>
           <p className="mt-2 text-[10px] leading-snug text-dim">
-            Las fuentes caídas se protegen con caché + circuit breaker. Los datos sin fuente real se marcan como SIMULADO o DEMO.
+            Si una fuente no responde usamos el último dato conocido. Lo que no viene de una fuente real se marca como “Simulado” o “Ejemplo”.
           </p>
         </div>
       )}

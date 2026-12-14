@@ -37,15 +37,15 @@ export function formatMultiple(n: number | null | undefined): string {
 export function timeAgo(iso: string | number | Date, now = Date.now()): string {
   const t = typeof iso === "string" || typeof iso === "number" ? new Date(iso).getTime() : iso.getTime();
   const s = Math.max(0, Math.floor((now - t) / 1000));
-  if (s < 60) return `hace ${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `hace ${m}m`;
+  if (s < 45) return "ahora mismo";
+  const m = Math.max(1, Math.round(s / 60));
+  if (m < 60) return `hace ${m} min`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `hace ${h}h`;
+  if (h < 24) return `hace ${h} h`;
   const d = Math.floor(h / 24);
-  if (d < 30) return `hace ${d}d`;
+  if (d < 30) return d === 1 ? "hace 1 día" : `hace ${d} días`;
   const mo = Math.floor(d / 30);
-  return `hace ${mo}mes`;
+  return mo === 1 ? "hace 1 mes" : `hace ${mo} meses`;
 }
 
 export function formatTime(iso: string): string {

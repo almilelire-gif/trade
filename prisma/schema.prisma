@@ -174,3 +174,14 @@ model Comment {
 
   @@index([tradeId])
 }
+
+/// "Me gusta" en operaciones publicadas. Sin relaciones para poder crearse en
+/// caliente (CREATE TABLE IF NOT EXISTS) en bases ya inicializadas.
+model TradeLike {
+  tradeId   String
+  username  String
+  createdAt DateTime @default(now())
+
+  @@id([tradeId, username])
+  @@index([tradeId])
+}

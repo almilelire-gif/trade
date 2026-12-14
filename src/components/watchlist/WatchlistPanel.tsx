@@ -1,21 +1,26 @@
 "use client";
 import { useState } from "react";
-import { Plus, Star, X } from "lucide-react";
-import { useMarket } from "@/hooks/queries";
+import { Heart, Plus, X } from "lucide-react";
+import { useMarket, useNewsCounts, useFeed } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
 import { useUI } from "@/components/providers/UIState";
 import { ASSETS, ASSET_MAP } from "@/lib/assets";
+import { assetStatus } from "@/lib/humanize";
+import { catalystFor } from "@/components/feed/TopMovers";
 import { FlashPrice, Change } from "@/components/ui/Price";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { QualityBadge } from "@/components/ui/Badge";
-import { formatCompact } from "@/lib/format";
+import { AssetLogo } from "@/components/ui/AssetLogo";
+import { SectionHeader } from "@/components/ui/PageHeader";
+import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/lib/utils";
 
 export function WatchlistPanel({ compact = false, className }: { compact?: boolean; className?: string }) {
   const { watchlist, toggleWatch, hydrated } = useUser();
   const { map, isLoading } = useMarket();
+  const mentions = useNewsCounts();
+  const { data: feed } = useFeed();
   const { openAsset, drawerSymbol } = useUI();
   const [adding, setAdding] = useState("");
 
@@ -28,15 +33,10 @@ export function WatchlistPanel({ compact = false, className }: { compact?: boole
 
   return (
     <section className={cn("panel flex min-h-0 flex-col", className)}>
-      <div className="panel-header">
-        <div className="panel-title">
-          <Star className="h-3.5 w-3.5 text-warn" /> Mi Watchlist
-        </div>
-        <span className="num text-[11px] text-dim">{watchlist.length} activos</span>
-      </div>
+      <SectionHeader icon={Heart} tone="pink" title="Mis favoritos" subtitle={`${watchlist.length} activos · pulsa uno para ver sus detalles`} />
       {!compact && (
-        <div className="flex gap-2 border-b border-line p-2">
-          <input list="wl-assets" value={adding} onChange={(e) => setAdding(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Añadir ticker (ej. AMD, SOL)…" className="input h-8 text-xs" />
+        <div className="flex gap-2 px-5 pb-3">
+          <input list="wl-assets" value={adding} onChange={(e) => setAdding(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Añadir empresa o cripto (ej. AMD, Solana)…" className="input" />
           <datalist id="wl-assets">
             {ASSETS.filter((a) => !watchlist.includes(a.symbol)).map((a) => (
               <option key={a.symbol} value={a.symbol}>
@@ -44,71 +44,58 @@ export function WatchlistPanel({ compact = false, className }: { compact?: boole
               </option>
             ))}
           </datalist>
-          <button onClick={add} className="btn h-8 px-2" aria-label="Añadir">
+          <button onClick={add} className="btn h-10 w-10 shrink-0 px-0" aria-label="Añadir a favoritos">
             <Plus className="h-4 w-4" />
           </button>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {!hydrated || isLoading ? (
-          <div className="space-y-2 p-3">
+          <div className="space-y-2 p-2">
             {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-8 w-full" />
+              <Skeleton key={i} className="h-12 w-full rounded-xl" />
             ))}
           </div>
         ) : !watchlist.length ? (
-          <EmptyState icon={Star} title="Watchlist vacía" body="Pulsa la estrella en la ficha de cualquier activo para seguirlo." />
+          <EmptyState icon={Heart} title="Aún no tienes favoritos" body="Pulsa el corazón en la ficha de cualquier activo para seguirlo aquí." />
         ) : (
-          <table className="w-full text-xs">
-            <tbody>
-              {watchlist.map((sym) => {
-                const q = map[sym];
-                if (!q) return null;
-                return (
-                  <tr key={sym} onClick={() => openAsset(sym)} className={cn("group cursor-pointer border-b border-line/60 hover:bg-elevated/50", drawerSymbol === sym && "bg-elevated/60")}>
-                    <td className="py-2 pl-3">
-                      <p className="num font-semibold text-fg">{sym}</p>
-                      <p className="max-w-[110px] truncate text-[10px] text-dim">{q.name}</p>
-                    </td>
-                    {!compact && (
-                      <td className="hidden px-2 sm:table-cell">
-                        <QualityBadge quality={q.quality} source={q.source} />
-                      </td>
-                    )}
-                    <td className="px-1">
-                      <Sparkline data={q.spark} width={compact ? 56 : 80} height={22} />
-                    </td>
-                    <td className="px-2 text-right">
-                      <FlashPrice value={q.price} decimals={q.decimals} className="text-fg" />
-                    </td>
-                    <td className="w-16 px-2 text-right">
-                      <Change value={q.change1d} className="font-medium" />
-                    </td>
-                    {!compact && (
-                      <>
-                        <td className="hidden px-2 text-right md:table-cell">
-                          <Change value={q.change1w} />
-                        </td>
-                        <td className="num hidden px-2 text-right text-muted lg:table-cell">{q.volume ? formatCompact(q.volume) : "—"}</td>
-                      </>
-                    )}
-                    <td className="w-8 pr-2 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleWatch(sym);
-                        }}
-                        className="rounded p-1 text-dim opacity-0 hover:bg-canvas hover:text-fg group-hover:opacity-100"
-                        aria-label={`Quitar ${sym}`}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <ul className="space-y-1">
+            {watchlist.map((sym) => {
+              const q = map[sym];
+              if (!q) return null;
+              const why = catalystFor(sym, feed?.items ?? []);
+              const status = assetStatus(q, { mentions: mentions[sym], keyNews: why?.impact === "high" });
+              return (
+                <li
+                  key={sym}
+                  onClick={() => openAsset(sym)}
+                  className={cn("group flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-elevated/50", drawerSymbol === sym && "bg-elevated/60")}
+                >
+                  <AssetLogo symbol={sym} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{q.name}</span>
+                    <span className="num text-[11px] text-dim">{sym}</span>
+                  </span>
+                  {!compact && <Tag tone={status.tone} className="hidden sm:inline-flex">{status.label}</Tag>}
+                  {!compact && <Sparkline data={q.spark} width={72} height={24} className="hidden md:block" />}
+                  <span className="w-24 text-right">
+                    <FlashPrice value={q.price} decimals={q.decimals} className="block text-sm text-fg" />
+                    <Change value={q.change1d} digits={1} className="text-xs font-medium" />
+                  </span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleWatch(sym);
+                    }}
+                    className="rounded-lg p-1.5 text-dim opacity-0 transition-opacity hover:bg-canvas hover:text-fg focus:opacity-100 group-hover:opacity-100"
+                    aria-label={`Quitar ${q.name} de favoritos`}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </section>

@@ -12,6 +12,7 @@ interface MemState {
   trades: TradePost[];
   comments: Comment[];
   community: FeedItem[];
+  likes: Map<string, Set<string>>;
 }
 
 export class MemoryStore implements DataStore {
@@ -31,6 +32,7 @@ export class MemoryStore implements DataStore {
       trades: seed.trades,
       comments: seed.comments,
       community: [],
+      likes: new Map(),
     });
   }
 
@@ -69,6 +71,7 @@ export class MemoryStore implements DataStore {
       openedAt: new Date().toISOString(),
       closedAt: null,
       commentCount: 0,
+      likeCount: 0,
     };
     this.s.trades.unshift(trade);
     return trade;
@@ -81,6 +84,16 @@ export class MemoryStore implements DataStore {
     t.exitPrice = exitPrice;
     t.closedAt = new Date().toISOString();
     return { ...t };
+  }
+  async setLike(tradeId: string, username: string, like: boolean) {
+    const t = this.s.trades.find((x) => x.id === tradeId);
+    if (!t) throw new Error("Operación no encontrada");
+    const set = this.s.likes.get(tradeId) ?? new Set<string>();
+    if (like) set.add(username);
+    else set.delete(username);
+    this.s.likes.set(tradeId, set);
+    t.likeCount = set.size;
+    return set.size;
   }
   async listComments(tradeId: string) {
     return this.s.comments.filter((c) => c.tradeId === tradeId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));

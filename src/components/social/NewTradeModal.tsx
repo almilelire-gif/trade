@@ -11,7 +11,8 @@ import { ASSETS } from "@/lib/assets";
 import type { TradeHorizon, TradePost, TradeSide } from "@/lib/types";
 import { Modal } from "@/components/ui/Modal";
 import { Segmented } from "@/components/ui/Segmented";
-import { QualityBadge } from "@/components/ui/Badge";
+import { AssetLogo } from "@/components/ui/AssetLogo";
+import { QUALITY_HUMAN } from "@/lib/humanize";
 import { FlashPrice, Change } from "@/components/ui/Price";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { cn } from "@/lib/utils";
@@ -47,7 +48,7 @@ export function NewTradeModal() {
       const { trade } = await postJSON<{ trade: TradePost }>("/api/trades", { username: handle, symbol, side, allocationPct: alloc, thesis, horizon });
       if (mirror) openPaper({ symbol, side, entryPrice: trade.entryPrice, notional: Math.round(alloc * 100), copiedFrom: handle });
       await Promise.all(["trades", "leaderboard", "trader", "asset"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
-      toast({ tone: "success", title: `Operación publicada: ${side === "BUY" ? "COMPRA" : "VENTA"} ${symbol}`, body: `Entrada verificada a ${trade.entryPrice.toFixed(2)}.` });
+      toast({ tone: "success", title: `Trade publicado: ${side === "BUY" ? "compra" : "venta"} de ${symbol}`, body: `Precio de entrada verificado: ${trade.entryPrice.toFixed(2)}.` });
       closeNewTrade();
     } catch (e) {
       toast({ tone: "error", title: "No se pudo publicar", body: (e as Error).message });
@@ -57,15 +58,16 @@ export function NewTradeModal() {
   };
 
   return (
-    <Modal open={!!newTrade} onClose={closeNewTrade} title="Publicar operación">
-      <div className="space-y-4 p-4">
-        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+    <Modal open={!!newTrade} onClose={closeNewTrade} title="Publicar un trade">
+      <div className="space-y-5 px-5 pb-5">
+        <div className="grid grid-cols-[auto_1fr_auto] items-end gap-3">
+          <AssetLogo symbol={symbol} size={40} />
           <label className="block">
-            <span className="mb-1 block text-[11px] font-medium text-muted">Activo</span>
-            <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="input num">
+            <span className="mb-1.5 block text-xs font-medium text-muted">¿Qué activo?</span>
+            <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="input">
               {options.map((s) => (
                 <option key={s} value={s}>
-                  {s} — {ASSETS.find((a) => a.symbol === s)?.name}
+                  {ASSETS.find((a) => a.symbol === s)?.name} ({s})
                 </option>
               ))}
             </select>
@@ -81,51 +83,52 @@ export function NewTradeModal() {
         </div>
 
         {q && (
-          <div className="flex items-center justify-between rounded-md border border-line bg-canvas px-3 py-2 text-sm">
-            <span className="text-xs text-muted">Precio de entrada (mercado)</span>
+          <div className="flex items-center justify-between rounded-xl bg-canvas/70 px-4 py-3 text-sm">
+            <span className="text-xs text-muted" title={QUALITY_HUMAN[q.quality].hint}>
+              Precio de entrada · {QUALITY_HUMAN[q.quality].label.toLowerCase()}
+            </span>
             <span className="flex items-center gap-2">
               <FlashPrice value={q.price} decimals={q.decimals} className="font-semibold" />
-              <Change value={q.change1d} className="text-xs" />
-              <QualityBadge quality={q.quality} source={q.source} />
+              <Change value={q.change1d} digits={1} className="text-xs" />
             </span>
           </div>
         )}
 
         <label className="block">
-          <span className="mb-1 flex justify-between text-[11px] font-medium text-muted">
-            % de cartera asignado <span className="num text-fg">{alloc}%</span>
+          <span className="mb-1.5 flex justify-between text-xs font-medium text-muted">
+            ¿Qué parte de tu cartera? <span className="num text-fg">{alloc}%</span>
           </span>
           <input type="range" min={1} max={50} value={alloc} onChange={(e) => setAlloc(Number(e.target.value))} className="w-full accent-brand" />
         </label>
 
         <div>
-          <span className="mb-1 block text-[11px] font-medium text-muted">Horizonte temporal</span>
+          <span className="mb-1.5 block text-xs font-medium text-muted">¿Durante cuánto tiempo?</span>
           <Segmented
             value={horizon}
             onChange={setHorizon}
             options={[
-              { value: "INTRADAY", label: "Intradía" },
-              { value: "SWING", label: "Swing" },
-              { value: "LONG_TERM", label: "Largo plazo" },
+              { value: "INTRADAY", label: "Horas", title: "Corto plazo (intradía)" },
+              { value: "SWING", label: "Días/semanas", title: "Swing" },
+              { value: "LONG_TERM", label: "Meses", title: "Largo plazo" },
             ]}
           />
         </div>
 
         <label className="block">
-          <span className="mb-1 flex justify-between text-[11px] font-medium text-muted">
-            Tesis <span className={cn("num", thesis.length > 260 ? "text-warn" : "text-dim")}>{thesis.length}/280</span>
+          <span className="mb-1.5 flex justify-between text-xs font-medium text-muted">
+            Tu idea en pocas palabras <span className={cn("num", thesis.length > 260 ? "text-warn" : "text-dim")}>{thesis.length}/280</span>
           </span>
-          <textarea value={thesis} onChange={(e) => setThesis(e.target.value.slice(0, 280))} rows={3} placeholder="¿Por qué entras? Catalizador, nivel de invalidación, objetivo…" className="input h-auto resize-none py-2" />
+          <textarea value={thesis} onChange={(e) => setThesis(e.target.value.slice(0, 280))} rows={3} placeholder="¿Por qué crees que subirá o bajará? ¿Cuándo te saldrías?" className="input h-auto resize-none py-2.5 text-[15px] leading-relaxed" />
         </label>
 
         <label className="flex items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} className="accent-brand" />
-          Añadir también a mi cartera virtual
+          Añadir también a mi cartera simulada
         </label>
 
-        <div className="flex items-start gap-2 rounded-md border border-brand/20 bg-brand/[0.06] p-2.5 text-[11px] text-muted">
-          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-          El precio de entrada lo fija la plataforma con el último precio de mercado (paper trading verificado). Las operaciones publicadas no se pueden borrar, solo cerrar.
+        <div className="flex items-start gap-3 rounded-xl bg-brand/[0.06] p-4 text-xs leading-relaxed text-muted">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
+          El precio de entrada lo pone la plataforma con el último precio del mercado, así nadie puede hacer trampas. Lo que publiques no se puede borrar, solo cerrar.
         </div>
         <Disclaimer compact />
 

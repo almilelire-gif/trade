@@ -1,6 +1,6 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { MarketFilter, TradeSide } from "@/lib/types";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { TradeSide } from "@/lib/types";
 
 export interface NewTradePreset {
   symbol?: string;
@@ -13,10 +13,6 @@ interface Ctx {
   closeAsset(): void;
   commandOpen: boolean;
   setCommandOpen(v: boolean): void;
-  sidebarCollapsed: boolean;
-  toggleSidebar(): void;
-  marketFilter: MarketFilter;
-  setMarketFilter(f: MarketFilter): void;
   newTrade: NewTradePreset | null;
   openNewTrade(p?: NewTradePreset): void;
   closeNewTrade(): void;
@@ -27,20 +23,7 @@ const UICtx = createContext<Ctx | null>(null);
 export function UIStateProvider({ children }: { children: React.ReactNode }) {
   const [drawerSymbol, setDrawer] = useState<string | null>(null);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [sidebarCollapsed, setCollapsed] = useState(true);
-  const [marketFilter, setMarketFilter] = useState<MarketFilter>("all");
   const [newTrade, setNewTrade] = useState<NewTradePreset | null>(null);
-
-  useEffect(() => {
-    setCollapsed(localStorage.getItem("pulse:sidebar") !== "open");
-  }, []);
-
-  const toggleSidebar = useCallback(() => {
-    setCollapsed((c) => {
-      localStorage.setItem("pulse:sidebar", c ? "open" : "closed");
-      return !c;
-    });
-  }, []);
 
   // Atajos globales: Cmd/Ctrl+K (búsqueda), Esc (cerrar).
   useEffect(() => {
@@ -65,15 +48,11 @@ export function UIStateProvider({ children }: { children: React.ReactNode }) {
       closeAsset: () => setDrawer(null),
       commandOpen,
       setCommandOpen,
-      sidebarCollapsed,
-      toggleSidebar,
-      marketFilter,
-      setMarketFilter,
       newTrade,
       openNewTrade: (p) => setNewTrade(p ?? {}),
       closeNewTrade: () => setNewTrade(null),
     }),
-    [drawerSymbol, commandOpen, sidebarCollapsed, toggleSidebar, marketFilter, newTrade],
+    [drawerSymbol, commandOpen, newTrade],
   );
   return <UICtx.Provider value={value}>{children}</UICtx.Provider>;
 }

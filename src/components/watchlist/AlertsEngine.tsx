@@ -60,7 +60,7 @@ export function AlertsEngine() {
         if (item && !firedRef.current[key]) {
           firedRef.current = { ...firedRef.current, [key]: Date.now() };
           markFired(key);
-          toast({ tone: "alert", title: `🔥 Alto impacto en ${a.symbol}`, body: item.title, onClick: () => openAsset(a.symbol) });
+          toast({ tone: "alert", title: `Noticia clave sobre ${a.symbol}`, body: item.title, onClick: () => openAsset(a.symbol) });
           if (sound) beep();
         }
       }

@@ -3,12 +3,13 @@
 // control total de diseño, tooltips, clics y drill-down por sector.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
-import type { AssetQuote, MarketFilter, SectorId } from "@/lib/types";
-import { ASSET_MAP, SECTORS, SECTOR_ORDER, matchesFilter } from "@/lib/assets";
-import { formatPct, formatPrice } from "@/lib/format";
+import type { AssetQuote, SectorId } from "@/lib/types";
+import { ASSET_MAP, SECTORS, SECTOR_ORDER } from "@/lib/assets";
+import { formatPct } from "@/lib/format";
+import { AssetLogo } from "@/components/ui/AssetLogo";
 import { useUI } from "@/components/providers/UIState";
 import { AssetTooltip } from "./AssetTooltip";
-import { colorFor, metricLabel, metricValue, type ColorMetric, type SizeMetric, type SizeScale } from "./heatmapConfig";
+import { colorFor, metricLabel, metricValue, sectorsFor, type Category, type ColorMetric, type SizeMetric, type SizeScale } from "./heatmapConfig";
 
 interface Leaf {
   q: AssetQuote;
@@ -31,7 +32,7 @@ export function TreemapCanvas({
   color,
   size,
   scale,
-  filter,
+  category,
   zoom,
   onZoom,
   news,
@@ -40,7 +41,7 @@ export function TreemapCanvas({
   color: ColorMetric;
   size: SizeMetric;
   scale: SizeScale;
-  filter: MarketFilter;
+  category: Category;
   zoom: SectorId | null;
   onZoom(s: SectorId | null): void;
   news: Record<string, number>;
@@ -62,7 +63,8 @@ export function TreemapCanvas({
 
   const layout = useMemo(() => {
     if (!dims.w || !dims.h || !quotes.length) return null;
-    const sectors = SECTOR_ORDER.filter((s) => (zoom ? s === zoom : matchesFilter({ sector: s }, filter)));
+    const allowed = sectorsFor(category);
+    const sectors = SECTOR_ORDER.filter((s) => (zoom ? s === zoom : allowed.includes(s)));
     const groups: Group[] = sectors
       .map((sector) => {
         const items = quotes.filter((q) => q.sector === sector);
@@ -84,16 +86,16 @@ export function TreemapCanvas({
     treemap<Datum>()
       .tile(treemapSquarify.ratio(1.2))
       .size([dims.w, dims.h])
-      .paddingOuter(1)
-      .paddingTop((d) => (d.depth === 1 ? 18 : 0))
-      .paddingInner((d) => (d.depth === 0 ? 3 : 1.5))
+      .paddingOuter(0)
+      .paddingTop((d) => (d.depth === 1 ? 26 : 0))
+      .paddingInner((d) => (d.depth === 0 ? 10 : 3))
       .round(true)(root);
     return root as HierarchyRectangularNode<Datum>;
-  }, [dims, quotes, size, scale, filter, zoom]);
+  }, [dims, quotes, size, scale, category, zoom]);
 
   return (
     <div ref={ref} className="relative h-full w-full overflow-hidden" onMouseLeave={() => setHover(null)}>
-      {!layout && <div className="absolute inset-0 animate-pulse rounded bg-elevated/40" />}
+      {!layout && <div className="absolute inset-0 animate-pulse rounded-xl bg-elevated/40" />}
       {layout?.children?.map((g) => {
         const group = g.data as Group;
         const leaves = g.children ?? [];
@@ -104,22 +106,24 @@ export function TreemapCanvas({
           <div key={group.sector}>
             <button
               onClick={() => onZoom(zoom ? null : group.sector)}
-              className="absolute flex items-center gap-1.5 overflow-hidden whitespace-nowrap px-1 text-left text-[10px] font-semibold uppercase tracking-wider text-muted hover:text-fg"
-              style={{ left: g.x0, top: g.y0, width: w, height: 18 }}
-              title={zoom ? "Volver a todos los sectores" : `Ampliar ${SECTORS[group.sector].label}`}
+              className="absolute flex items-center gap-2 overflow-hidden whitespace-nowrap px-1 pb-1.5 text-left text-xs font-medium text-muted hover:text-fg"
+              style={{ left: g.x0, top: g.y0, width: w, height: 26 }}
+              title={zoom ? "Volver a todas las categorías" : `Ampliar ${SECTORS[group.sector].label}`}
             >
-              <span className="truncate">{w > 120 ? SECTORS[group.sector].label : SECTORS[group.sector].short}</span>
-              {w > 90 && color !== "news" && color !== "rvol" && <span className={`num normal-case ${avg >= 0 ? "text-bull" : "text-bear"}`}>{formatPct(avg, 2)}</span>}
+              <span className="truncate">{w > 110 ? SECTORS[group.sector].label : SECTORS[group.sector].label.split(" ")[0]}</span>
+              {w > 90 && color !== "news" && color !== "rvol" && <span className={`num ${avg >= 0 ? "text-bull" : "text-bear"}`}>{formatPct(avg, 1)}</span>}
             </button>
             {leaves.map((leaf) => {
               const { q } = leaf.data as Leaf;
               const lw = leaf.x1 - leaf.x0;
               const lh = leaf.y1 - leaf.y0;
               const area = lw * lh;
-              const fs = Math.max(10, Math.min(24, Math.sqrt(area) / 5.5));
-              const showSym = lw > 30 && lh > 18;
-              const showVal = lw > 44 && lh > 34;
-              const showPrice = lw > 90 && lh > 70;
+              const fs = Math.max(11, Math.min(20, Math.sqrt(area) / 6.5));
+              const showSym = lw > 30 && lh > 20;
+              const showVal = lw > 46 && lh > 36;
+              const showLogo = lw > 44 && lh > 62;
+              const showName = lw > 112 && lh > 104;
+              const logo = Math.round(Math.max(18, Math.min(40, Math.sqrt(area) / 4.6)));
               const v = metricValue(q, color, news);
               const selected = drawerSymbol === q.symbol;
               return (
@@ -133,22 +137,23 @@ export function TreemapCanvas({
                     setHover({ q, x: r.right, y: r.top });
                   }}
                   onBlur={() => setHover(null)}
-                  className={`absolute flex flex-col items-center justify-center overflow-hidden rounded-[3px] text-white outline-none transition-[filter,box-shadow] duration-150 hover:z-10 hover:brightness-125 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-white ${selected ? "z-10 ring-2 ring-brand" : ""}`}
+                  className={`absolute flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg px-1 text-white outline-none transition-[filter,box-shadow] duration-150 hover:z-10 hover:brightness-110 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-white ${selected ? "z-10 ring-2 ring-white" : ""}`}
                   style={{ left: leaf.x0, top: leaf.y0, width: lw, height: lh, background: colorFor(q, color, news, maxNews) }}
                 >
+                  {showLogo && <AssetLogo symbol={q.symbol} size={logo} className="mb-1 shadow-md shadow-black/30 ring-1 ring-white/15" />}
                   {showSym && (
-                    <span className="num font-semibold leading-tight drop-shadow" style={{ fontSize: fs }}>
+                    <span className="num max-w-full truncate font-semibold leading-tight drop-shadow" style={{ fontSize: fs }}>
                       {q.symbol}
                     </span>
                   )}
-                  {showVal && (
-                    <span className="num leading-tight text-white/85 drop-shadow" style={{ fontSize: Math.max(9, fs * 0.62) }}>
-                      {metricLabel(v, color)}
+                  {showName && (
+                    <span className="max-w-full truncate leading-tight text-white/70" style={{ fontSize: Math.max(10, fs * 0.6) }}>
+                      {q.name}
                     </span>
                   )}
-                  {showPrice && (
-                    <span className="num mt-0.5 leading-tight text-white/60" style={{ fontSize: Math.max(9, fs * 0.5) }}>
-                      {formatPrice(q.price, q.decimals)}
+                  {showVal && (
+                    <span className="num font-medium leading-tight text-white/90 drop-shadow" style={{ fontSize: Math.max(10, fs * 0.7) }}>
+                      {metricLabel(v, color)}
                     </span>
                   )}
                 </button>

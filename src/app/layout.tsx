@@ -7,9 +7,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Pulse Terminal · Inteligencia de mercado", template: "%s · Pulse Terminal" },
+  title: { default: "Pulso · Mercados en un vistazo", template: "%s · Pulso" },
   description:
-    "Terminal gratuita de inteligencia de mercado: mapa de calor en vivo, radar de noticias y redes, y seguimiento de carteras públicas.",
+    "Lo importante del mercado en un vistazo: mapa de mercado en vivo, noticias clasificadas y trades de la comunidad con carteras simuladas.",
 };
 
 export const viewport: Viewport = {

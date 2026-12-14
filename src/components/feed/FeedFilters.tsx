@@ -2,10 +2,24 @@
 import { cn } from "@/lib/utils";
 import { FEED_FILTERS, type FeedFilter } from "./feedFilters";
 
-export function FeedFilters({ value, onChange, counts, className }: { value: FeedFilter; onChange(f: FeedFilter): void; counts?: Partial<Record<FeedFilter, number>>; className?: string }) {
+export function FeedFilters({
+  value,
+  onChange,
+  counts,
+  only,
+  className,
+}: {
+  value: FeedFilter;
+  onChange(f: FeedFilter): void;
+  counts?: Partial<Record<FeedFilter, number>>;
+  /** Subconjunto de pestañas a mostrar (p. ej. Todo | Importante | Mis favoritos). */
+  only?: FeedFilter[];
+  className?: string;
+}) {
+  const list = only ? FEED_FILTERS.filter((f) => only.includes(f.value)) : FEED_FILTERS;
   return (
-    <div className={cn("flex gap-1.5 overflow-x-auto [scrollbar-width:none]", className)} role="tablist" aria-label="Filtros del feed">
-      {FEED_FILTERS.map((f) => (
+    <div className={cn("flex gap-1.5 overflow-x-auto [scrollbar-width:none]", className)} role="tablist" aria-label="Filtrar noticias">
+      {list.map((f) => (
         <button key={f.value} role="tab" aria-selected={value === f.value} onClick={() => onChange(f.value)} className={cn("chip", value === f.value && "chip-active")}>
           {f.label}
           {counts?.[f.value] != null && <span className="num text-[10px] text-dim">{counts[f.value]}</span>}

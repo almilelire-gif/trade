@@ -21,7 +21,7 @@ export function CommunityComposer() {
       await postJSON("/api/feed", { username: handle, text });
       setText("");
       await qc.invalidateQueries({ queryKey: ["feed"] });
-      toast({ tone: "success", title: "Publicado en el Radar", body: "Tu mensaje ya es visible para la comunidad." });
+      toast({ tone: "success", title: "Publicado", body: "Tu mensaje ya es visible para la comunidad." });
     } catch (e) {
       toast({ tone: "error", title: "No se pudo publicar", body: (e as Error).message });
     } finally {
@@ -30,16 +30,16 @@ export function CommunityComposer() {
   };
 
   return (
-    <div className="panel p-3">
+    <div className="panel p-5">
       <div className="flex gap-3">
-        <Avatar name={handle || "?"} color="#3B82F6" size={32} />
+        <Avatar name={handle || "?"} color="#3B82F6" size={40} />
         <div className="min-w-0 flex-1">
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, 280))}
             onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && submit()}
             rows={2}
-            placeholder="Comparte un dato rápido con la comunidad… usa $TICKER para etiquetar"
+            placeholder="¿Qué has visto hoy en el mercado? Usa $NVDA o $BTC para mencionar un activo"
             className="input h-auto resize-none py-2"
             aria-label="Mensaje para la comunidad"
           />
@@ -47,8 +47,8 @@ export function CommunityComposer() {
             <span className="text-[11px] text-dim">
               como <span className="text-muted">@{handle}</span> · <span className="num">{text.length}/280</span>
             </span>
-            <button onClick={submit} disabled={busy || text.trim().length < 3} className="btn btn-primary h-7">
-              <Send className="h-3.5 w-3.5" /> Publicar
+            <button onClick={submit} disabled={busy || text.trim().length < 3} className="btn btn-primary">
+              <Send className="h-4 w-4" /> Publicar
             </button>
           </div>
         </div>

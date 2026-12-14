@@ -57,6 +57,8 @@ export interface AssetQuote {
   source: string;
   updatedAt: string;
   decimals: number;
+  /** Logo oficial cuando la fuente lo aporta (CoinGecko). */
+  logo?: string;
 }
 
 export interface MarketSnapshot {
@@ -145,6 +147,7 @@ export interface TradePost {
   openedAt: string;
   closedAt?: string | null;
   commentCount: number;
+  likeCount: number;
 }
 
 /** Trade enriquecido con precio actual y P&L. */

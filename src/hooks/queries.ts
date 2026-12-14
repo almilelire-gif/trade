@@ -3,6 +3,7 @@ import { useMemo, useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { AssetQuote, FeedResponse, MarketSnapshot, TradeView, TraderSummary } from "@/lib/types";
 import { ensureLiveStream, getLiveState, getServerLiveState, subscribeLive } from "@/lib/liveTicks";
+import { registerRemoteLogo } from "@/lib/logos";
 
 async function getJSON<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -38,6 +39,7 @@ export function useMarket() {
 
   const quotes = useMemo<AssetQuote[]>(() => {
     const base = q.data?.quotes ?? [];
+    for (const x of base) registerRemoteLogo(x.symbol, x.logo);
     if (!Object.keys(live.ticks).length) return base;
     return base.map((quote) => {
       const t = live.ticks[quote.symbol];

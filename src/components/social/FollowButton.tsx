@@ -14,11 +14,13 @@ export function FollowButton({ username, className }: { username: string; classN
         e.preventDefault();
         toggleFollow(username);
       }}
-      className={cn("btn h-7 px-2 text-[11px]", on ? "border-brand/40 text-[#60a5fa]" : "", className)}
+      className={cn("btn h-8 shrink-0 px-3 text-xs", on ? "border-brand/40 text-blue-400" : "", className)}
       aria-pressed={on}
+      aria-label={on ? "Dejar de seguir" : "Seguir"}
+      title={on ? "Dejar de seguir" : "Seguir"}
     >
       {on ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
-      {on ? "Siguiendo" : "Seguir"}
+      <span className="hidden sm:inline">{on ? "Siguiendo" : "Seguir"}</span>
     </button>
   );
 }

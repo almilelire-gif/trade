@@ -20,6 +20,8 @@ export interface DataStore {
   createTrade(input: NewTrade): Promise<TradePost>;
   /** Cierra una operación. No existe borrado: el historial es inmutable. */
   closeTrade(id: string, exitPrice: number): Promise<TradePost>;
+  /** Marca o desmarca "Me gusta". Devuelve el nuevo total. */
+  setLike(tradeId: string, username: string, like: boolean): Promise<number>;
   listComments(tradeId: string): Promise<Comment[]>;
   addComment(tradeId: string, username: string, body: string): Promise<Comment>;
   listCommunityPosts(limit: number): Promise<FeedItem[]>;
@@ -37,7 +39,7 @@ export function defaultTrader(username: string): Trader {
   return {
     username,
     displayName: username,
-    bio: "Nuevo en Pulse Terminal. Cartera simulada.",
+    bio: "Nuevo en Pulso. Cartera simulada.",
     style: "SWING",
     avatarColor: colors[h % colors.length],
     portfolioType: "SIMULATED",

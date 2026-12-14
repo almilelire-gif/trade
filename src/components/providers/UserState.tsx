@@ -35,6 +35,7 @@ interface Persisted {
   paper: PaperPosition[];
   sound: boolean;
   fired: Record<string, number>;
+  liked: string[];
 }
 
 const KEY = "pulse:user:v1";
@@ -46,6 +47,7 @@ const DEFAULTS: Persisted = {
   paper: [],
   sound: false,
   fired: {},
+  liked: [],
 };
 
 interface Ctx extends Persisted {
@@ -62,6 +64,8 @@ interface Ctx extends Persisted {
   openPaper(p: Omit<PaperPosition, "id" | "openedAt">): void;
   closePaper(id: string, exitPrice: number): void;
   setSound(v: boolean): void;
+  setLiked(tradeId: string, liked: boolean): void;
+  isLiked(tradeId: string): boolean;
 }
 
 const UserCtx = createContext<Ctx | null>(null);
@@ -120,6 +124,9 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
       closePaper: (id, exitPrice) =>
         update((p) => ({ ...p, paper: p.paper.map((x) => (x.id === id ? { ...x, closedAt: new Date().toISOString(), exitPrice } : x)) })),
       setSound: (v) => update((p) => ({ ...p, sound: v })),
+      setLiked: (id, liked) =>
+        update((p) => ({ ...p, liked: liked ? Array.from(new Set([id, ...p.liked])).slice(0, 500) : p.liked.filter((x) => x !== id) })),
+      isLiked: (id) => s.liked.includes(id),
     }),
     [s, hydrated, update],
   );

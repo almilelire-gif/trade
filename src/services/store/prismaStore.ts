@@ -33,6 +33,7 @@ function toTrade(t: DbTrade & { user: { username: string }; _count?: { comments:
     openedAt: t.openedAt.toISOString(),
     closedAt: t.closedAt?.toISOString() ?? null,
     commentCount: t._count?.comments ?? 0,
+    likeCount: 0,
   };
 }
 
@@ -40,7 +41,35 @@ const tradeInclude = { user: { select: { username: true } }, _count: { select: {
 
 export class PrismaStore implements DataStore {
   readonly mode = "postgres" as const;
+  private likesReady: Promise<boolean> | null = null;
   constructor(private db: PrismaClient) {}
+
+  /** Crea la tabla de "Me gusta" si la base se inicializó antes del rediseño. */
+  private ensureLikes() {
+    this.likesReady ??= this.db
+      .$executeRawUnsafe(
+        `CREATE TABLE IF NOT EXISTS "TradeLike" ("tradeId" TEXT NOT NULL, "username" TEXT NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "TradeLike_pkey" PRIMARY KEY ("tradeId","username"))`,
+      )
+      .then(() => this.db.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "TradeLike_tradeId_idx" ON "TradeLike"("tradeId")`))
+      .then(() => true)
+      .catch((err) => {
+        console.warn("[store] TradeLike no disponible:", err instanceof Error ? err.message : err);
+        this.likesReady = null;
+        return false;
+      });
+    return this.likesReady;
+  }
+
+  private async withLikes(trades: TradePost[]) {
+    if (!trades.length || !(await this.ensureLikes())) return trades;
+    try {
+      const rows = await this.db.tradeLike.groupBy({ by: ["tradeId"], where: { tradeId: { in: trades.map((t) => t.id) } }, _count: { _all: true } });
+      const counts = new Map(rows.map((r) => [r.tradeId, r._count._all]));
+      return trades.map((t) => ({ ...t, likeCount: counts.get(t.id) ?? 0 }));
+    } catch {
+      return trades;
+    }
+  }
 
   async listTraders() {
     const users = await this.db.user.findMany({ include: { _count: { select: { followers: true } } } });
@@ -70,11 +99,11 @@ export class PrismaStore implements DataStore {
       orderBy: { openedAt: "desc" },
       take: f.limit ?? 1000,
     });
-    return rows.map(toTrade);
+    return this.withLikes(rows.map(toTrade));
   }
   async getTrade(id: string) {
     const t = await this.db.tradePost.findUnique({ where: { id }, include: tradeInclude });
-    return t ? toTrade(t) : null;
+    return t ? (await this.withLikes([toTrade(t)]))[0] : null;
   }
   async createTrade(input: NewTrade) {
     const user = await this.ensureTrader(input.username);
@@ -103,6 +132,14 @@ export class PrismaStore implements DataStore {
       include: tradeInclude,
     });
     return toTrade(t);
+  }
+  async setLike(tradeId: string, username: string, like: boolean) {
+    const exists = await this.db.tradePost.findUnique({ where: { id: tradeId }, select: { id: true } });
+    if (!exists) throw new Error("Operación no encontrada");
+    if (!(await this.ensureLikes())) throw new Error("Los \"Me gusta\" no están disponibles ahora mismo");
+    if (like) await this.db.tradeLike.upsert({ where: { tradeId_username: { tradeId, username } }, update: {}, create: { tradeId, username } });
+    else await this.db.tradeLike.deleteMany({ where: { tradeId, username } });
+    return this.db.tradeLike.count({ where: { tradeId } });
   }
   async listComments(tradeId: string): Promise<Comment[]> {
     const rows = await this.db.comment.findMany({ where: { tradeId }, include: { user: { select: { username: true } } }, orderBy: { createdAt: "asc" } });

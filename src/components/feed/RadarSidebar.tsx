@@ -1,6 +1,8 @@
 "use client";
 import { useMemo } from "react";
 import { Hash, Gauge } from "lucide-react";
+import { AssetLogo } from "@/components/ui/AssetLogo";
+import { SectionHeader } from "@/components/ui/PageHeader";
 import { useFeed, useMarket } from "@/hooks/queries";
 import { useUI } from "@/components/providers/UIState";
 import { Change } from "@/components/ui/Price";
@@ -30,37 +32,20 @@ export function TrendingTickers() {
   const max = Math.max(1, ...rows.map(([, r]) => r.n));
   return (
     <section className="panel">
-      <div className="panel-header">
-        <div className="panel-title">
-          <Hash className="h-3.5 w-3.5" /> Tendencias · menciones 24h
-        </div>
-        <span className="flex items-center gap-2 text-[10px] text-dim">
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-sm bg-bull" />
-            Alcista
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-sm bg-line-strong" />
-            Neutral
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-sm bg-bear" />
-            Bajista
-          </span>
-        </span>
-      </div>
-      <div className="p-2">
+      <SectionHeader icon={Hash} tone="blue" title="Lo más comentado" subtitle="Menciones en las últimas 24 h · verde positivas, rojo negativas" />
+      <div className="px-3 pb-3">
         {isLoading ? (
           <Skeleton className="h-40" />
         ) : !rows.length ? (
-          <p className="p-4 text-center text-xs text-dim">Aún no hay menciones de tickers.</p>
+          <p className="p-4 text-center text-xs text-dim">Aún no hay menciones.</p>
         ) : (
           rows.map(([sym, r]) => {
             const neutral = r.n - r.bull - r.bear;
             return (
-              <button key={sym} onClick={() => openAsset(sym)} className="grid w-full grid-cols-[52px_1fr_28px_56px] items-center gap-2 rounded px-1 py-1.5 text-xs hover:bg-elevated/50">
+              <button key={sym} onClick={() => openAsset(sym)} className="grid w-full grid-cols-[24px_56px_1fr_24px_52px] items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-elevated/50">
+                <AssetLogo symbol={sym} size={22} />
                 <span className="num text-left font-semibold">{sym}</span>
-                <span className="flex h-2 gap-[2px] overflow-hidden" style={{ width: `${(r.n / max) * 100}%` }}>
+                <span className="flex h-1.5 gap-[2px] overflow-hidden rounded-full" style={{ width: `${(r.n / max) * 100}%` }}>
                   {r.bull > 0 && <span className="h-full rounded-sm bg-bull" style={{ flex: r.bull }} />}
                   {neutral > 0 && <span className="h-full rounded-sm bg-line-strong" style={{ flex: neutral }} />}
                   {r.bear > 0 && <span className="h-full rounded-sm bg-bear" style={{ flex: r.bear }} />}
@@ -87,28 +72,28 @@ export function SentimentGauge() {
     const total = items.length || 1;
     return { bull, bear, high, total: items.length, index: Math.round(((bull - bear) / total) * 100) };
   }, [data]);
-  const label = s.index > 15 ? "Optimismo" : s.index < -15 ? "Pesimismo" : "Neutral";
+  const label = s.index > 15 ? "Optimismo" : s.index < -15 ? "Pesimismo" : "Ánimo neutral";
   return (
-    <section className="panel p-3">
-      <p className="panel-title mb-2">
-        <Gauge className="h-3.5 w-3.5" /> Pulso del sentimiento (6h)
-      </p>
+    <section className="panel">
+      <SectionHeader icon={Gauge} tone="emerald" title="Ánimo del mercado" subtitle="Tono de las noticias de las últimas 6 horas" />
+      <div className="px-5 pb-5">
       <div className="flex items-end justify-between">
         <span className={`num text-3xl font-semibold ${s.index > 15 ? "text-bull" : s.index < -15 ? "text-bear" : "text-fg"}`}>
           {s.index > 0 ? "+" : ""}
           {s.index}
         </span>
-        <span className="text-xs text-muted">{label}</span>
+        <span className="text-sm font-medium text-muted">{label}</span>
       </div>
-      <div className="mt-2 flex h-2 gap-[2px] overflow-hidden rounded-sm">
+      <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full">
         <span className="bg-bull" style={{ flex: s.bull || 0.001 }} />
         <span className="bg-line-strong" style={{ flex: Math.max(0.001, s.total - s.bull - s.bear) }} />
         <span className="bg-bear" style={{ flex: s.bear || 0.001 }} />
       </div>
       <div className="num mt-2 flex justify-between text-[11px] text-dim">
-        <span>{s.bull} alcistas</span>
-        <span>{s.high} alto impacto</span>
-        <span>{s.bear} bajistas</span>
+        <span>{s.bull} positivas</span>
+        <span>{s.high} clave</span>
+        <span>{s.bear} negativas</span>
+      </div>
       </div>
     </section>
   );

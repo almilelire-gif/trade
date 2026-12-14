@@ -4,12 +4,12 @@ export type FeedFilter = "all" | "high" | "stocks" | "crypto" | "macro" | "socia
 
 export const FEED_FILTERS: { value: FeedFilter; label: string }[] = [
   { value: "all", label: "Todo" },
-  { value: "high", label: "Alto Impacto 🔥" },
+  { value: "high", label: "Importante" },
+  { value: "watchlist", label: "Mis favoritos" },
   { value: "stocks", label: "Acciones" },
   { value: "crypto", label: "Cripto" },
-  { value: "macro", label: "Macro" },
-  { value: "social", label: "Social/Reddit/X" },
-  { value: "watchlist", label: "Mis Watchlists" },
+  { value: "macro", label: "Economía" },
+  { value: "social", label: "Redes sociales" },
 ];
 
 export function applyFeedFilter(items: FeedItem[], f: FeedFilter, watchlist: string[], search = ""): FeedItem[] {

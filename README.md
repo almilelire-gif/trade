@@ -1,17 +1,16 @@
-# Pulse Terminal · Inteligencia de mercado y seguimiento social (MVP v1)
+# Pulso · Mercados en un vistazo
 
-Terminal web todo-en-uno para inversores y traders, **100 % viable con infraestructura y datos gratuitos**:
+Web de inteligencia de mercado y seguimiento social para inversores y traders, **100 % viable con infraestructura y datos gratuitos**. El diseño es minimalista y habla en lenguaje claro: cada bloque responde a *quién* (logo y nombre), *qué* (precio y variación, o titular) y *por qué importa* (una sola etiqueta: «Subiendo fuerte», «Noticia clave», «Muy comentado»…). El detalle avanzado está en la ficha lateral o tras «Ver más detalles».
 
-- **Mapa de calor interactivo** (treemap proporcional con `d3-hierarchy`) por sectores: Tecnología, Semiconductores, Finanzas, Energía, Salud, Cripto L1, DeFi e Índices/Macro. Color por 1D / 1W / 1M / Volumen relativo / Menciones. Tamaño por Market Cap o Volumen. Puedes ampliar un sector con un clic.
-- **Live Pulse**: noticias RSS multi-fuente, Reddit, puentes sociales de X (Nitter/RSSHub) y mensajes de la comunidad. Pasan por un pipeline NLP (extracción de tickers, sentimiento, impacto y deduplicación). Incluye pausa/reanudar y el contador «X nuevas actualizaciones».
-- **Top Movers & Why** y **«Por qué se mueve hoy»**: movimiento anómalo frente a la volatilidad del activo, más el catalizador más reciente.
-- **Social Trades**: leaderboard, actividad de los traders que sigues, perfiles con curva de rendimiento, distribución, historial inmutable y comentarios. Puedes **simular la copia** de una operación en tu cartera virtual.
-- **Watchlist y alertas** (sube/baja X % o noticia de ALTO IMPACTO), con notificación en la app y sonido opcional.
-- **Ficha lateral de activo** (cross-filtering): un clic en el mapa, en una pill de ticker o en la búsqueda (`⌘K` / `Ctrl+K`) la actualiza sin recargar la página.
+- **Resumen — «¿Qué está pasando ahora?»**: tres tarjetas (lo que más sube y por qué, la noticia clave y el último movimiento de quien sigues), el mapa de mercado junto a «Última hora», y los trades de la comunidad.
+- **Mapa de mercado**: treemap proporcional (`d3-hierarchy`) con logo, ticker y variación en cada casilla. Selectores *Categoría* (Todo, Acciones, Cripto, Tecnología, Finanzas…) y *Ver por* (cambio hoy, semana o mes, popularidad, actividad). Un clic en un sector lo amplía.
+- **Noticias en vivo**: RSS de varias fuentes, Reddit, puentes sociales de X (Nitter/RSSHub) y mensajes de la comunidad. Todo pasa por un pipeline NLP (tickers, sentimiento, impacto y deduplicación). Cada noticia lleva el icono real de su fuente y una sola insignia: Clave, Positivo, Negativo o Neutral. Pestañas *Todo · Importante · Mis favoritos*, pausa y contador «X nuevas actualizaciones».
+- **Inversores**: ranking, tarjetas sociales de cada trade (avatar, rentabilidad global, COMPRA/VENTA, precio de entrada, plazo, idea, «Me gusta», comentarios y «Simular en mi cartera»), y perfiles con curva de rendimiento, reparto, historial inmutable y comentarios.
+- **Favoritos**: tus activos, alertas («avísame si sube +3 %» o «si hay noticia clave») con aviso en la app y sonido opcional, y una cartera simulada.
+- **Ficha lateral de activo**: se abre al hacer clic en el mapa, en una pastilla de activo o en la búsqueda (`Ctrl + K`), sin recargar la página.
+- **Logos en todas partes**: acciones (Parqet → favicon de Google), criptos (CoinGecko → CoinCap → repositorio público de iconos) e índices (glifos). Si una imagen falla se muestra un avatar con iniciales y un degradado único: nunca un icono roto. Avatares de inversores con DiceBear.
 
-> Cada dato lleva una **etiqueta honesta de procedencia**: `LIVE`, `DIFERIDO`, `CACHÉ`, `SIMULADO` o `DEMO`. La app nunca hace pasar datos simulados por reales.
-
----
+> Cada dato indica de forma honesta **de dónde viene**: «En vivo», «Con retraso», «Último dato», «Simulado» o «Ejemplo». La app nunca hace pasar datos simulados por reales.
 
 ## Stack
 

@@ -1,17 +1,18 @@
 "use client";
-// Widget "Top Movers & Why": activos con mayor movimiento anómalo o pico de
+// Widget "Por qué se mueven": activos con mayor movimiento anómalo o pico de
 // menciones hoy + el titular más reciente que lo explica.
 import { useMemo } from "react";
 import { Zap } from "lucide-react";
 import { useFeed, useMarket, useNewsCounts } from "@/hooks/queries";
 import { useUI } from "@/components/providers/UIState";
-import { ASSET_MAP, matchesFilter } from "@/lib/assets";
+import { ASSET_MAP } from "@/lib/assets";
 import type { AssetQuote, FeedItem } from "@/lib/types";
-import { FlashPrice, Change } from "@/components/ui/Price";
-import { Sparkline } from "@/components/ui/Sparkline";
+import { Change } from "@/components/ui/Price";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { TimeAgo } from "@/components/ui/TimeAgo";
-import { formatMultiple } from "@/lib/format";
+import { AssetLogo } from "@/components/ui/AssetLogo";
+import { SectionHeader } from "@/components/ui/PageHeader";
+import { Tag } from "@/components/ui/Tag";
+import { assetStatus } from "@/lib/humanize";
 
 export function moverScore(q: AssetQuote, mentions: number) {
   const def = ASSET_MAP[q.symbol];
@@ -25,66 +26,46 @@ export function catalystFor(symbol: string, items: FeedItem[]): FeedItem | undef
   return related.find((i) => i.impact === "high") ?? related.find((i) => i.sentiment !== "neutral") ?? related[0];
 }
 
-export function TopMovers({ count = 4, stacked = false }: { count?: number; stacked?: boolean }) {
+export function TopMovers({ count = 4 }: { count?: number; stacked?: boolean }) {
   const { quotes, isLoading } = useMarket();
   const { data: feed } = useFeed();
   const mentions = useNewsCounts();
-  const { openAsset, marketFilter } = useUI();
+  const { openAsset } = useUI();
 
   const movers = useMemo(
     () =>
       quotes
-        .filter((q) => matchesFilter(q, marketFilter))
         .map((q) => ({ q, score: moverScore(q, mentions[q.symbol] ?? 0) }))
         .sort((a, b) => b.score - a.score)
         .slice(0, count)
         .map(({ q }) => ({ q, why: catalystFor(q.symbol, feed?.items ?? []) })),
-    [quotes, mentions, feed, count, marketFilter],
+    [quotes, mentions, feed, count],
   );
 
   return (
     <section className="panel">
-      <div className="panel-header">
-        <div className="panel-title">
-          <Zap className="h-3.5 w-3.5 text-warn" /> Top Movers &amp; Why
-        </div>
-        {!stacked && <span className="hidden text-[11px] text-dim sm:inline">Movimiento anómalo vs. su volatilidad + pico de menciones</span>}
-      </div>
-      <div className={stacked ? "grid grid-cols-1 divide-y divide-line" : "grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"}>
+      <SectionHeader icon={Zap} tone="amber" title="Por qué se mueven" subtitle="Movimientos fuera de lo normal y la noticia que los explica" />
+      <div className="space-y-1 px-3 pb-3">
         {isLoading
-          ? Array.from({ length: count }).map((_, i) => (
-              <div key={i} className="space-y-2 p-3">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="h-3 w-full" />
-              </div>
-            ))
-          : movers.map(({ q, why }) => (
-              <button key={q.symbol} onClick={() => openAsset(q.symbol)} className="group flex min-w-0 flex-col gap-1.5 p-3 text-left transition-colors hover:bg-elevated/50">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <span className="num text-sm font-semibold">{q.symbol}</span>
-                    <span className="ml-2 truncate text-xs text-dim">{q.name}</span>
-                  </div>
-                  <Sparkline data={q.spark} width={64} height={20} />
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <FlashPrice value={q.price} decimals={q.decimals} className="text-base font-semibold" />
-                  <Change value={q.change1d} arrow className="text-sm" />
-                  {q.relVolume > 0 && <span className="num ml-auto text-[11px] text-dim">vol {formatMultiple(q.relVolume)}</span>}
-                </div>
-                <p className="line-clamp-2 text-xs leading-snug text-muted group-hover:text-fg">
-                  {why ? (
-                    <>
-                      <span className="font-medium text-warn">Por qué: </span>
-                      {why.title} <TimeAgo iso={why.publishedAt} className="text-[10px] text-dim" />
-                    </>
-                  ) : (
-                    <span className="text-dim">Sin catalizador claro en noticias: posible movimiento técnico o de flujos.</span>
-                  )}
-                </p>
-              </button>
-            ))}
+          ? Array.from({ length: count }).map((_, i) => <Skeleton key={i} className="m-2 h-16 rounded-xl" />)
+          : movers.map(({ q, why }) => {
+              const status = assetStatus(q, { mentions: mentions[q.symbol], keyNews: why?.impact === "high" });
+              return (
+                <button key={q.symbol} onClick={() => openAsset(q.symbol)} className="flex w-full gap-3 rounded-xl p-2 text-left transition-colors hover:bg-elevated/50">
+                  <AssetLogo symbol={q.symbol} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-semibold">{q.name}</span>
+                      <Change value={q.change1d} digits={1} className="ml-auto text-sm font-semibold" />
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted">{why ? why.title : "Sin noticia concreta: movimiento del propio mercado."}</span>
+                    <Tag tone={status.tone} className="mt-1.5">
+                      {status.label}
+                    </Tag>
+                  </span>
+                </button>
+              );
+            })}
       </div>
     </section>
   );

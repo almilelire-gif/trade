@@ -2,26 +2,26 @@
 import { useUI } from "@/components/providers/UIState";
 import { cn } from "@/lib/utils";
 import { TopBar } from "./TopBar";
-import { Sidebar, MobileTabBar } from "./Sidebar";
+import { MobileTabBar } from "./MobileTabBar";
+import { TickerTape } from "./TickerTape";
 import { CommandPalette } from "./CommandPalette";
 import { AssetDrawer } from "@/components/asset-drawer/AssetDrawer";
 import { NewTradeModal } from "@/components/social/NewTradeModal";
 import { AlertsEngine } from "@/components/watchlist/AlertsEngine";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { sidebarCollapsed, drawerSymbol } = useUI();
+  const { drawerSymbol } = useUI();
   return (
     <>
       <TopBar />
-      <Sidebar />
       <main
         className={cn(
-          "min-h-dvh pb-[calc(56px+env(safe-area-inset-bottom))] pt-12 transition-[padding] duration-200 md:pb-0",
-          sidebarCollapsed ? "md:pl-14" : "md:pl-[220px]",
-          drawerSymbol && "lg:pr-[440px]",
+          "min-h-dvh pb-[calc(72px+env(safe-area-inset-bottom))] pt-16 transition-[padding] duration-200 lg:pb-10",
+          drawerSymbol && "xl:pr-[440px]",
         )}
       >
-        {children}
+        <TickerTape />
+        <div className="mx-auto max-w-[1600px] px-3 pt-5 md:px-6 md:pt-7">{children}</div>
       </main>
       <MobileTabBar />
       <AssetDrawer />

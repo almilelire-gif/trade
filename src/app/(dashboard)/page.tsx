@@ -1,25 +1,23 @@
-import { TopMovers } from "@/components/feed/TopMovers";
+import { Sparkles } from "lucide-react";
+import { WhatsHappening } from "@/components/home/WhatsHappening";
 import { HeatmapPanel } from "@/components/heatmap/HeatmapPanel";
 import { LiveFeedStream } from "@/components/feed/LiveFeedStream";
-import { WatchlistPanel } from "@/components/watchlist/WatchlistPanel";
 import { SocialActivity } from "@/components/social/SocialActivity";
+import { PageHeader } from "@/components/ui/PageHeader";
 
-// Centro de Mando: Bento workspace (mapa + feed en vivo + contexto).
-export default function CommandCenter() {
+// Resumen: lo importante en un vistazo → mapa + última hora → comunidad.
+export default function HomePage() {
   return (
-    <div className="space-y-3 p-2 md:p-3">
-      <h1 className="sr-only">Centro de Mando</h1>
-      <TopMovers />
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-        <HeatmapPanel compact className="h-[440px] md:h-[540px] xl:col-span-8" />
-        <div className="relative h-[640px] xl:col-span-4 xl:row-span-2 xl:h-auto">
-          <LiveFeedStream dense className="h-full xl:absolute xl:inset-0" />
-        </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:col-span-8">
-          <WatchlistPanel compact className="h-[380px]" />
-          <SocialActivity compact limit={20} className="h-[380px]" />
-        </div>
+    <div className="space-y-8">
+      <div>
+        <PageHeader icon={Sparkles} tone="blue" title="¿Qué está pasando ahora?" subtitle="Lo importante del mercado, explicado en un vistazo" className="mb-5" />
+        <WhatsHappening />
       </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <HeatmapPanel compact className="h-[520px] lg:col-span-3 lg:h-[640px]" />
+        <LiveFeedStream dense limit={40} tabs={["all", "high", "watchlist"]} className="h-[640px] lg:col-span-2" />
+      </div>
+      <SocialActivity compact limit={6} />
     </div>
   );
 }

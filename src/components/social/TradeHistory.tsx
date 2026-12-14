@@ -1,7 +1,9 @@
 "use client";
 import { Fragment, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Lock, MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
+import { AssetLogo } from "@/components/ui/AssetLogo";
+import { SectionHeader } from "@/components/ui/PageHeader";
 import type { AssetQuote, TradeView } from "@/lib/types";
 import { postJSON } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
@@ -40,7 +42,7 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
     try {
       await postJSON(`/api/trades/${t.id}/close`, { username: handle });
       await Promise.all(["trader", "trades", "leaderboard"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
-      toast({ tone: "success", title: `Operación cerrada: ${t.symbol}` });
+      toast({ tone: "success", title: `Operación cerrada: ${t.symbol}`, body: "El precio de salida lo fija la plataforma." });
     } catch (e) {
       toast({ tone: "error", title: "No se pudo cerrar", body: (e as Error).message });
     }
@@ -48,34 +50,31 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
 
   return (
     <section className="panel">
-      <div className="panel-header">
-        <div className="panel-title">
-          Historial de operaciones
-          <span title="Los trades publicados no se pueden borrar" className="flex items-center gap-1 font-normal normal-case tracking-normal text-dim">
-            <Lock className="h-3 w-3" /> inmutable
-          </span>
-        </div>
-        <Segmented
-          size="xs"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "OPEN", label: `Abiertas (${trades.filter((t) => t.status === "OPEN").length})` },
-            { value: "CLOSED", label: `Cerradas (${trades.filter((t) => t.status === "CLOSED").length})` },
-          ]}
-        />
-      </div>
+      <SectionHeader
+        title="Historial de operaciones"
+        subtitle="Las operaciones publicadas no se pueden borrar ni editar"
+        right={
+          <Segmented
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "OPEN", label: `Abiertas (${trades.filter((t) => t.status === "OPEN").length})` },
+              { value: "CLOSED", label: `Cerradas (${trades.filter((t) => t.status === "CLOSED").length})` },
+            ]}
+          />
+        }
+      />
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-xs">
-          <thead className="text-[10px] uppercase tracking-wider text-dim">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className="text-xs text-dim">
             <tr className="border-b border-line">
-              <th className="py-2 pl-3 text-left font-medium">Activo</th>
-              <th className="px-2 text-left font-medium">Lado</th>
+              <th className="py-2 pl-5 text-left font-medium">Activo</th>
+              <th className="px-2 text-left font-medium">Operación</th>
               <th className="px-2 text-right font-medium">Entrada</th>
               <th className="px-2 text-right font-medium">{tab === "OPEN" ? "Actual" : "Salida"}</th>
-              <th className="px-2 text-right font-medium">P&amp;L</th>
-              <th className="px-2 text-right font-medium">% Cart.</th>
-              <th className="px-2 text-left font-medium">Horizonte</th>
+              <th className="px-2 text-right font-medium">Resultado</th>
+              <th className="px-2 text-right font-medium" title="Parte de su cartera que destinó">Peso</th>
+              <th className="px-2 text-left font-medium">Plazo</th>
               <th className="px-2 text-left font-medium">{tab === "OPEN" ? "Abierta" : "Cerrada"}</th>
               <th className="pr-3" />
             </tr>
@@ -88,9 +87,10 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
               return (
                 <Fragment key={t.id}>
                   <tr id={t.id} className={cn("border-b border-line/60 hover:bg-elevated/40", open && "bg-elevated/40")}>
-                    <td className="py-2.5 pl-3">
-                      <button onClick={() => openAsset(t.symbol)} className="num font-semibold hover:underline">
-                        {t.symbol}
+                    <td className="py-3 pl-5">
+                      <button onClick={() => openAsset(t.symbol)} className="flex items-center gap-2.5 font-semibold hover:underline">
+                        <AssetLogo symbol={t.symbol} size={28} />
+                        <span className="num">{t.symbol}</span>
                       </button>
                     </td>
                     <td className="px-2">
@@ -107,16 +107,16 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
                     <td className="py-2 pr-3">
                       <div className="flex justify-end gap-1">
                         {t.status === "OPEN" && isOwner && (
-                          <button onClick={() => close(t)} className="btn h-6 px-2 text-[11px]">
+                          <button onClick={() => close(t)} className="btn h-8 px-3">
                             Cerrar
                           </button>
                         )}
                         {t.status === "OPEN" && !isOwner && (
-                          <button onClick={() => copy(t, live)} className="btn h-6 px-2 text-[11px]">
-                            Simular copia
+                          <button onClick={() => copy(t, live)} className="btn h-8 px-3">
+                            Simular
                           </button>
                         )}
-                        <button onClick={() => setExpanded(open ? null : t.id)} className="btn btn-ghost h-6 px-1.5 text-[11px]" aria-expanded={open}>
+                        <button onClick={() => setExpanded(open ? null : t.id)} className="btn btn-ghost h-8 px-2" aria-expanded={open} title="Idea y comentarios">
                           <MessageCircle className="h-3.5 w-3.5" /> <span className="num">{t.commentCount}</span>
                           <ChevronDown className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
                         </button>
@@ -125,9 +125,9 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
                   </tr>
                   {open && (
                     <tr className="border-b border-line/60 bg-elevated/20">
-                      <td colSpan={9} className="space-y-2 px-3 py-3">
-                        <p className="text-[13px] text-fg">
-                          <span className="text-dim">Tesis: </span>
+                      <td colSpan={9} className="space-y-3 px-5 py-4">
+                        <p className="text-[15px] leading-relaxed text-fg">
+                          <span className="text-dim">Su idea: </span>
                           {t.thesis}
                         </p>
                         <CommentsThread tradeId={t.id} />
@@ -139,7 +139,7 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
             })}
           </tbody>
         </table>
-        {!list.length && <p className="p-8 text-center text-xs text-dim">{tab === "OPEN" ? "Sin posiciones abiertas." : "Todavía no hay operaciones cerradas."}</p>}
+        {!list.length && <p className="p-8 text-center text-sm text-dim">{tab === "OPEN" ? "No tiene operaciones abiertas ahora mismo." : "Todavía no ha cerrado ninguna operación."}</p>}
       </div>
     </section>
   );

@@ -31,11 +31,11 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
-        className={cn("flex max-h-[92dvh] w-full animate-fade-in flex-col rounded-t-xl border border-line bg-surface shadow-2xl shadow-black/60 sm:max-w-lg sm:rounded-xl", className)}
+        className={cn("flex max-h-[92dvh] w-full animate-fade-in flex-col rounded-t-2xl border border-line bg-surface shadow-2xl shadow-black/60 sm:max-w-lg sm:rounded-2xl", className)}
       >
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          <button onClick={onClose} className="btn btn-ghost h-7 w-7 px-0" aria-label="Cerrar">
+        <div className="flex h-16 shrink-0 items-center justify-between px-5">
+          <h2 className="text-base font-semibold">{title}</h2>
+          <button onClick={onClose} className="btn btn-ghost h-9 w-9 px-0" aria-label="Cerrar">
             <X className="h-4 w-4" />
           </button>
         </div>

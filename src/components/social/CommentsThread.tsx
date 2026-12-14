@@ -48,7 +48,7 @@ export function CommentsThread({ tradeId }: { tradeId: string }) {
         <p className="text-xs text-dim">Sin comentarios todavía. Abre el debate.</p>
       )}
       <div className="flex gap-2 pt-1">
-        <input value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={`Comentar como @${handle}…`} className="input h-8 text-xs" />
+        <input value={text} onChange={(e) => setText(e.target.value.slice(0, 500))} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={`Comentar como @${handle}…`} className="input h-9 text-sm" />
         <button onClick={send} disabled={busy || !text.trim()} className="btn h-8 px-2" aria-label="Enviar comentario">
           <Send className="h-3.5 w-3.5" />
         </button>

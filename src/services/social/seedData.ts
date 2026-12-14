@@ -142,6 +142,7 @@ export function generateSeed(now = Date.now(), anchors: Record<string, number> =
         openedAt: new Date(openedAt).toISOString(),
         closedAt: isOpen ? null : new Date(closeAt).toISOString(),
         commentCount: nComments,
+        likeCount: 0,
       });
     }
   }

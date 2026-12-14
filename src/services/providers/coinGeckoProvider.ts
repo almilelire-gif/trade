@@ -7,6 +7,7 @@ import type { QuotePatch } from "./types";
 
 interface CgMarket {
   id: string;
+  image?: string;
   current_price: number;
   market_cap: number;
   total_volume: number;
@@ -39,6 +40,7 @@ export async function fetchCoinGecko(): Promise<Record<string, QuotePatch>> {
         volume: m.total_volume,
         marketCap: m.market_cap,
         spark: spark7d.length > 24 ? [...spark7d.slice(-24), m.current_price] : undefined,
+        logo: m.image,
         quality: "delayed",
         source: "CoinGecko",
       };
