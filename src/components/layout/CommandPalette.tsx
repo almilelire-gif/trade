@@ -1,0 +1,156 @@
+"use client";
+// Barra de comandos global (Cmd/Ctrl+K): salta a cualquier ticker, trader o vista.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { CornerDownLeft, Search, User, ArrowRight } from "lucide-react";
+import { ASSETS, SECTORS } from "@/lib/assets";
+import { useUI } from "@/components/providers/UIState";
+import { useLeaderboard, useMarket } from "@/hooks/queries";
+import { Change } from "@/components/ui/Price";
+import { formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { NAV } from "./nav";
+
+interface Item {
+  id: string;
+  group: "Activos" | "Inversores" | "Navegación";
+  label: string;
+  hint: string;
+  run(): void;
+  symbol?: string;
+}
+
+export function CommandPalette() {
+  const { commandOpen, setCommandOpen, openAsset } = useUI();
+  const router = useRouter();
+  const { map } = useMarket();
+  const { data: traders } = useLeaderboard();
+  const [q, setQ] = useState("");
+  const [idx, setIdx] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (commandOpen) {
+      setQ("");
+      setIdx(0);
+      setTimeout(() => inputRef.current?.focus(), 10);
+    }
+  }, [commandOpen]);
+
+  const items = useMemo<Item[]>(() => {
+    const term = q.trim().toLowerCase().replace(/^\$/, "");
+    const close = () => setCommandOpen(false);
+    const assets: Item[] = ASSETS.filter(
+      (a) => !term || a.symbol.toLowerCase().includes(term) || a.name.toLowerCase().includes(term) || a.aliases.some((x) => x.toLowerCase().includes(term)),
+    )
+      .sort((a, b) => Number(b.symbol.toLowerCase().startsWith(term)) - Number(a.symbol.toLowerCase().startsWith(term)))
+      .slice(0, term ? 8 : 5)
+      .map((a) => ({
+        id: `a-${a.symbol}`,
+        group: "Activos",
+        label: a.symbol,
+        hint: `${a.name} · ${SECTORS[a.sector].label}`,
+        symbol: a.symbol,
+        run: () => {
+          openAsset(a.symbol);
+          close();
+        },
+      }));
+    const people: Item[] = (traders ?? [])
+      .filter((t) => !term || t.username.includes(term) || t.displayName.toLowerCase().includes(term))
+      .slice(0, term ? 5 : 3)
+      .map((t) => ({
+        id: `t-${t.username}`,
+        group: "Inversores",
+        label: `@${t.username}`,
+        hint: t.displayName,
+        run: () => {
+          router.push(`/trader/${t.username}`);
+          close();
+        },
+      }));
+    const nav: Item[] = NAV.filter((n) => !term || n.label.toLowerCase().includes(term)).map((n) => ({
+      id: `n-${n.href}`,
+      group: "Navegación",
+      label: n.label,
+      hint: n.href,
+      run: () => {
+        router.push(n.href);
+        close();
+      },
+    }));
+    return [...assets, ...people, ...nav];
+  }, [q, traders, openAsset, router, setCommandOpen]);
+
+  useEffect(() => setIdx(0), [q]);
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-idx="${idx}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [idx]);
+
+  if (!commandOpen) return null;
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setIdx((i) => Math.min(items.length - 1, i + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      items[idx]?.run();
+    }
+  };
+
+  let lastGroup = "";
+  return (
+    <div className="fixed inset-0 z-[75] flex items-start justify-center bg-black/60 p-3 pt-[12vh] backdrop-blur-sm" onMouseDown={() => setCommandOpen(false)}>
+      <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-xl animate-fade-in overflow-hidden rounded-xl border border-line bg-surface shadow-2xl shadow-black/70" role="dialog" aria-label="Búsqueda global">
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <Search className="h-4 w-4 text-dim" />
+          <input
+            ref={inputRef}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={onKey}
+            placeholder="Busca $NVDA, Bitcoin, @trader, mapa…"
+            className="h-12 flex-1 bg-transparent text-sm text-fg placeholder:text-dim focus:outline-none"
+            aria-label="Buscar"
+          />
+          <kbd className="num rounded border border-line px-1.5 text-[10px] text-dim">ESC</kbd>
+        </div>
+        <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-1.5">
+          {!items.length && <p className="p-6 text-center text-sm text-dim">Sin resultados para “{q}”</p>}
+          {items.map((it, i) => {
+            const header = it.group !== lastGroup ? it.group : null;
+            lastGroup = it.group;
+            const quote = it.symbol ? map[it.symbol] : undefined;
+            return (
+              <div key={it.id}>
+                {header && <p className="px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-dim">{header}</p>}
+                <button
+                  data-idx={i}
+                  onMouseEnter={() => setIdx(i)}
+                  onClick={it.run}
+                  className={cn("flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left", i === idx ? "bg-elevated" : "hover:bg-elevated/60")}
+                >
+                  {it.group === "Inversores" ? <User className="h-4 w-4 text-dim" /> : it.group === "Navegación" ? <ArrowRight className="h-4 w-4 text-dim" /> : null}
+                  <span className={cn("text-sm font-medium", it.symbol && "num w-16")}>{it.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted">{it.hint}</span>
+                  {quote && (
+                    <span className="flex items-center gap-3 text-xs">
+                      <span className="num text-fg">{formatPrice(quote.price, quote.decimals)}</span>
+                      <Change value={quote.change1d} className="w-14 text-right" />
+                    </span>
+                  )}
+                  {i === idx && <CornerDownLeft className="h-3.5 w-3.5 text-dim" />}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

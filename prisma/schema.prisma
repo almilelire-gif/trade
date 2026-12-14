@@ -1,0 +1,176 @@
+// Pulse Terminal · Modelo de datos
+// Proveedor: PostgreSQL (Neon / Supabase en capa gratuita).
+// Si DATABASE_URL no está definida la app funciona igual con un almacén en memoria
+// (ver src/services/store), así que el primer despliegue nunca falla.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PortfolioType {
+  SIMULATED
+  SELF_REPORTED
+}
+
+enum TradeSide {
+  BUY
+  SELL
+}
+
+enum TradeHorizon {
+  INTRADAY
+  SWING
+  LONG_TERM
+}
+
+enum TradeStatus {
+  OPEN
+  CLOSED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  username      String        @unique
+  displayName   String
+  bio           String        @default("")
+  style         String        @default("SWING") // DAY_TRADER | SWING | VALUE | CRYPTO
+  avatarColor   String        @default("#3B82F6")
+  portfolioType PortfolioType @default(SIMULATED)
+  followersSeed Int           @default(0)
+  createdAt     DateTime      @default(now())
+
+  trades     TradePost[]
+  positions  PortfolioPosition[]
+  following  Follow[]            @relation("follower")
+  followers  Follow[]            @relation("following")
+  alerts     Alert[]
+  comments   Comment[]
+}
+
+model Asset {
+  symbol     String   @id
+  name       String
+  sector     String
+  assetClass String
+  marketCap  Float    @default(0)
+  updatedAt  DateTime @updatedAt
+
+  snapshots MarketSnapshot[]
+}
+
+model MarketSnapshot {
+  id         String   @id @default(cuid())
+  symbol     String
+  price      Float
+  change1d   Float
+  change1w   Float
+  change1m   Float
+  volume     Float
+  marketCap  Float
+  quality    String // live | delayed | cached | simulated
+  source     String
+  capturedAt DateTime @default(now())
+
+  asset Asset @relation(fields: [symbol], references: [symbol], onDelete: Cascade)
+
+  @@index([symbol, capturedAt])
+}
+
+model FeedItem {
+  id             String   @id
+  title          String
+  summary        String   @default("")
+  url            String
+  source         String
+  sourceType     String // news | social | filing | community
+  category       String // stocks | crypto | macro | general
+  tickers        String[]
+  tags           String[]
+  sentiment      String // bullish | bearish | neutral
+  sentimentScore Float    @default(0)
+  impact         String // high | medium | low
+  author         String?
+  quality        String   @default("live") // live | demo
+  publishedAt    DateTime
+  ingestedAt     DateTime @default(now())
+
+  @@index([publishedAt])
+}
+
+/// Operación publicada. Los trades NO se pueden borrar (transparencia):
+/// solo se cierran (status CLOSED + exitPrice).
+model TradePost {
+  id            String       @id @default(cuid())
+  userId        String
+  symbol        String
+  side          TradeSide
+  entryPrice    Float
+  allocationPct Float
+  thesis        String       @db.VarChar(280)
+  horizon       TradeHorizon
+  status        TradeStatus  @default(OPEN)
+  exitPrice     Float?
+  openedAt      DateTime     @default(now())
+  closedAt      DateTime?
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  comments Comment[]
+
+  @@index([userId, openedAt])
+  @@index([symbol])
+}
+
+model PortfolioPosition {
+  id         String   @id @default(cuid())
+  userId     String
+  symbol     String
+  quantity   Float
+  avgPrice   Float
+  copiedFrom String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String
+  kind      String // UP_PCT | DOWN_PCT | HIGH_IMPACT_NEWS
+  threshold Float    @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  tradeId   String
+  userId    String
+  body      String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  trade TradePost @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tradeId])
+}

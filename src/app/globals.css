@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --canvas: #090a0f;
+  --surface: #11131a;
+  --elevated: #181b26;
+  --line: #1e2230;
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Números siempre tabulares para que no "bailen" al actualizarse */
+.num {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3042 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #2a3042;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+@layer components {
+  .panel {
+    @apply rounded-lg border border-line bg-surface;
+  }
+  .panel-header {
+    @apply flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line px-3;
+  }
+  .panel-title {
+    @apply flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted;
+  }
+  .btn {
+    @apply inline-flex h-8 select-none items-center justify-center gap-1.5 rounded-md border border-line bg-elevated px-3 text-xs font-medium text-fg transition-colors hover:border-line-strong hover:bg-[#1f2331] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-brand bg-brand text-white hover:border-[#2563eb] hover:bg-[#2563eb];
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-muted hover:bg-elevated hover:text-fg;
+  }
+  .input {
+    @apply h-9 w-full rounded-md border border-line bg-canvas px-3 text-sm text-fg placeholder:text-dim focus:border-brand/70 focus:outline-none focus:ring-2 focus:ring-brand/20;
+  }
+  .chip {
+    @apply inline-flex h-7 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-muted transition-colors hover:bg-elevated hover:text-fg;
+  }
+  .chip-active {
+    @apply border-brand/50 bg-brand/10 text-fg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
