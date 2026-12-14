@@ -74,10 +74,10 @@ export function TraderLeaderboard({ limit, compact = false }: { limit?: number; 
               </li>
             ))
           : rows.map((t, i) => (
-              <li key={t.username} className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-elevated/50">
-                <span className={cn("num w-6 shrink-0 text-center text-sm font-semibold", i < 3 ? "text-amber-400" : "text-dim")}>{i + 1}</span>
+              <li key={t.username} className="group flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-hover">
+                <span className={cn("num w-6 shrink-0 text-center text-sm font-semibold", i < 3 ? "text-strong" : "text-dim")}>{i + 1}</span>
                 <Link href={`/trader/${t.username}`} className="flex min-w-0 flex-1 items-center gap-3">
-                  <Avatar name={t.username} color={t.avatarColor} size={40} />
+                  <Avatar name={t.username} size={40} />
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       <span className="truncate text-sm font-semibold text-fg group-hover:underline">{t.displayName}</span>

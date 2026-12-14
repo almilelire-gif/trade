@@ -15,7 +15,7 @@ export function Segmented<T extends string>({
   size?: "xs" | "sm";
 }) {
   return (
-    <div role="tablist" className={cn("inline-flex shrink-0 items-center rounded-lg border border-line bg-canvas p-0.5", className)}>
+    <div role="tablist" className={cn("inline-flex shrink-0 items-center gap-0.5 rounded-md", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -26,7 +26,7 @@ export function Segmented<T extends string>({
           className={cn(
             "rounded-md font-medium transition-colors",
             size === "xs" ? "h-7 px-2.5 text-xs" : "h-8 px-3 text-xs",
-            value === o.value ? "bg-elevated text-fg shadow-sm ring-1 ring-line-strong" : "text-dim hover:text-fg",
+            value === o.value ? "bg-hover text-strong" : "text-muted hover:text-strong",
           )}
         >
           {o.label}

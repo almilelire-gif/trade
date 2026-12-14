@@ -111,8 +111,8 @@ export function CommandPalette() {
 
   let lastGroup = "";
   return (
-    <div className="fixed inset-0 z-[75] flex items-start justify-center bg-black/60 p-3 pt-[12vh] backdrop-blur-sm" onMouseDown={() => setCommandOpen(false)}>
-      <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-xl animate-fade-in overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl shadow-black/70" role="dialog" aria-label="Búsqueda global">
+    <div className="fixed inset-0 z-[75] flex items-start justify-center bg-black/60 p-3 pt-[12vh]" onMouseDown={() => setCommandOpen(false)}>
+      <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-xl animate-fade-in overflow-hidden rounded-md border border-line-strong bg-surface shadow-xl shadow-black/50" role="dialog" aria-label="Búsqueda global">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search className="h-4 w-4 text-dim" />
           <input
@@ -139,14 +139,14 @@ export function CommandPalette() {
                   data-idx={i}
                   onMouseEnter={() => setIdx(i)}
                   onClick={it.run}
-                  className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left", i === idx ? "bg-elevated" : "hover:bg-elevated/60")}
+                  className={cn("flex w-full items-center gap-3 rounded-md px-3 py-2 text-left", i === idx ? "bg-hover" : "hover:bg-elevated")}
                 >
                   {it.symbol ? (
                     <AssetLogo symbol={it.symbol} size={32} />
                   ) : it.username ? (
-                    <Avatar name={it.username} color={it.avatar ?? "#3B82F6"} size={32} />
+                    <Avatar name={it.username} size={32} />
                   ) : (
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-elevated">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-md bg-hover">
                       <ArrowRight className="h-4 w-4 text-dim" />
                     </span>
                   )}

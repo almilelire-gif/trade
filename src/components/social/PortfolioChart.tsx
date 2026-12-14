@@ -15,8 +15,8 @@ export function PortfolioChart({ allocation }: { allocation: TraderStats["alloca
   const cash = Math.max(0, 100 - invested);
   const slices = [
     ...top.map((a, i) => ({ label: a.symbol, pct: a.pct, side: a.side as string, color: CATEGORICAL[i] })),
-    ...(rest > 0 ? [{ label: "Otros", pct: rest, side: "", color: "#64748B" }] : []),
-    ...(cash > 0 ? [{ label: "Liquidez", pct: cash, side: "", color: "#262B3A" }] : []),
+    ...(rest > 0 ? [{ label: "Otros", pct: rest, side: "", color: "#6E7583" }] : []),
+    ...(cash > 0 ? [{ label: "Liquidez", pct: cash, side: "", color: "#2A2E39" }] : []),
   ];
   const total = slices.reduce((s, x) => s + x.pct, 0) || 1;
   const R = 54;

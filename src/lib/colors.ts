@@ -4,11 +4,9 @@
 
 type RGB = [number, number, number];
 
-const NEUTRAL: RGB = [38, 43, 58]; // #262B3A
-const BULL_STRONG: RGB = [4, 120, 87]; // #047857
-const BULL_MAX: RGB = [16, 185, 129]; // #10B981
-const BEAR_STRONG: RGB = [185, 28, 28]; // #B91C1C
-const BEAR_MAX: RGB = [239, 68, 68]; // #EF4444
+const NEUTRAL: RGB = [42, 46, 57]; // #2A2E39
+const BULL_STRONG: RGB = [8, 153, 129]; // #089981
+const BEAR_STRONG: RGB = [242, 54, 69]; // #F23645
 
 function mix(a: RGB, b: RGB, t: number): RGB {
   return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
@@ -19,13 +17,12 @@ const css = ([r, g, b]: RGB) => `rgb(${r}, ${g}, ${b})`;
 export function divergingColor(pct: number, range: number): string {
   const t = Math.max(-1, Math.min(1, pct / range));
   const m = Math.sqrt(Math.abs(t)); // más contraste en movimientos pequeños
-  if (t >= 0) return css(m < 0.75 ? mix(NEUTRAL, BULL_STRONG, m / 0.75) : mix(BULL_STRONG, BULL_MAX, (m - 0.75) / 0.25));
-  return css(m < 0.75 ? mix(NEUTRAL, BEAR_STRONG, m / 0.75) : mix(BEAR_STRONG, BEAR_MAX, (m - 0.75) / 0.25));
+  return css(mix(NEUTRAL, t >= 0 ? BULL_STRONG : BEAR_STRONG, m));
 }
 
-const SEQ_LOW: RGB = [24, 27, 38]; // casi superficie
-const AMBER: RGB = [217, 119, 6]; // #D97706
-const BLUE: RGB = [37, 99, 235]; // #2563EB
+const SEQ_LOW: RGB = [35, 40, 54]; // #232836
+const AMBER: RGB = [242, 161, 52]; // #F2A134
+const BLUE: RGB = [43, 99, 232]; // #2B63E8
 
 /** Secuencial 0..1 → ámbar (volumen relativo). */
 export function amberScale(t: number) {

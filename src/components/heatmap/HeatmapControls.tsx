@@ -52,7 +52,7 @@ export function HeatmapControls({
       )}
       <div className="ml-auto hidden items-center gap-2 sm:flex" aria-label="Leyenda de color">
         <span className="num text-[11px] text-dim">{legend.labels[0]}</span>
-        <span className="h-1.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${legend.stops.join(",")})` }} />
+        <span className="h-1.5 w-20 rounded-sm" style={{ background: `linear-gradient(90deg, ${legend.stops.join(",")})` }} />
         <span className="num text-[11px] text-dim">{legend.labels[2]}</span>
       </div>
     </div>

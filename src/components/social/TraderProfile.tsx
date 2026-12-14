@@ -44,7 +44,7 @@ export function TraderProfile({ username }: { username: string }) {
           {isMe ? (
             <EmptyState icon={Plus} title={`Tu perfil @${username} aún está vacío`} body="Publica tu primera operación simulada: el precio de entrada lo verifica la plataforma.">
               <button className="btn btn-primary mt-2" onClick={() => openNewTrade()}>
-                <Plus className="h-3.5 w-3.5" /> Publicar trade
+                <Plus className="h-3.5 w-3.5" /> Publicar operación
               </button>
             </EmptyState>
           ) : (
@@ -67,7 +67,7 @@ export function TraderProfile({ username }: { username: string }) {
   return (
     <div className="space-y-6">
       <section className="panel flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
-        <Avatar name={trader.username} color={trader.avatarColor} size={80} />
+        <Avatar name={trader.username} size={80} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">{trader.displayName}</h1>
@@ -95,7 +95,7 @@ export function TraderProfile({ username }: { username: string }) {
         </div>
         {isMe ? (
           <button className="btn btn-primary" onClick={() => openNewTrade()}>
-            <Plus className="h-4 w-4" /> Publicar trade
+            <Plus className="h-4 w-4" /> Publicar operación
           </button>
         ) : (
           <FollowButton username={trader.username} className="h-10 px-4 text-sm" />

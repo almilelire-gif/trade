@@ -2,7 +2,7 @@
 // Stream cronológico inverso con pausa/reanudar y contador "X nuevas
 // actualizaciones" (no salta el scroll mientras lees).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Pause, Play, Newspaper, Search, Inbox } from "lucide-react";
+import { ArrowUp, Pause, Play, Search, Inbox } from "lucide-react";
 import { useFeed, useMarket } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
 import type { FeedItem } from "@/lib/types";
@@ -79,8 +79,6 @@ export function LiveFeedStream({
     <section className={cn("panel flex min-h-0 flex-col", className)}>
       {header && (
         <SectionHeader
-          icon={Newspaper}
-          tone="orange"
           title={title}
           subtitle={subtitle}
           right={
@@ -96,7 +94,7 @@ export function LiveFeedStream({
           }
         />
       )}
-      <div className="space-y-3 border-b border-line/50 px-5 pb-3">
+      <div className="space-y-3 border-b border-line-soft px-4 pb-2.5">
         {showSearch && (
           <label className="relative block">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-dim" />
@@ -107,7 +105,7 @@ export function LiveFeedStream({
       </div>
       <div className="relative min-h-0 flex-1">
         {pending > 0 && (
-          <button onClick={flush} className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 animate-fade-in items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-xs font-medium text-white shadow-lg shadow-brand/30 hover:bg-[#2563eb]">
+          <button onClick={flush} className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 animate-fade-in items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white shadow-md shadow-black/40 hover:bg-brand-hover">
             <ArrowUp className="h-3.5 w-3.5" /> {pending} {pending === 1 ? "nueva actualización" : "nuevas actualizaciones"}
           </button>
         )}

@@ -16,12 +16,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <TopBar />
       <main
         className={cn(
-          "min-h-dvh pb-[calc(72px+env(safe-area-inset-bottom))] pt-16 transition-[padding] duration-200 lg:pb-10",
+          "min-h-dvh pb-[calc(64px+env(safe-area-inset-bottom))] pt-14 transition-[padding] duration-200 lg:pb-10",
           drawerSymbol && "xl:pr-[440px]",
         )}
       >
         <TickerTape />
-        <div className="mx-auto max-w-[1600px] px-3 pt-5 md:px-6 md:pt-7">{children}</div>
+        <div className="mx-auto max-w-[1600px] px-3 pt-5 md:px-6 md:pt-6">{children}</div>
       </main>
       <MobileTabBar />
       <AssetDrawer />

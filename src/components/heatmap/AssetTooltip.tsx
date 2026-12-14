@@ -17,16 +17,16 @@ export function AssetTooltip({ q, x, y, news }: { q: AssetQuote; x: number; y: n
   const top = Math.min(vh - H - 8, Math.max(8, y - 20));
   const status = assetStatus(q, { mentions: news });
   return (
-    <div className="pointer-events-none fixed z-[60] w-[260px] rounded-xl border border-line-strong bg-elevated/95 p-4 shadow-2xl shadow-black/60 backdrop-blur" style={{ left, top }}>
+    <div className="pointer-events-none fixed z-[60] w-[260px] rounded-md border border-line-strong bg-elevated p-4 shadow-xl shadow-black/50" style={{ left, top }}>
       <div className="flex items-center gap-3">
         <AssetLogo symbol={q.symbol} size={36} />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{q.name}</p>
+          <p className="truncate text-sm font-semibold text-strong">{q.name}</p>
           <p className="num text-xs text-dim">{q.symbol}</p>
         </div>
       </div>
       <div className="mt-3 flex items-end justify-between">
-        <span className="num text-lg font-semibold">{formatPrice(q.price, q.decimals)}</span>
+        <span className="num text-lg font-semibold text-strong">{formatPrice(q.price, q.decimals)}</span>
         <Change value={q.change1d} arrow className="text-sm font-medium" />
       </div>
       <Sparkline data={q.spark} width={226} height={34} className="mt-2" />

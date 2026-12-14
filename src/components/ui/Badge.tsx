@@ -4,11 +4,11 @@ import type { DataQuality } from "@/lib/types";
 type Tone = "neutral" | "bull" | "bear" | "warn" | "brand" | "dim";
 
 const TONES: Record<Tone, string> = {
-  neutral: "border-line bg-elevated text-muted",
-  bull: "border-bull/30 bg-bull/10 text-bull",
-  bear: "border-bear/30 bg-bear/10 text-bear",
-  warn: "border-warn/30 bg-warn/10 text-warn",
-  brand: "border-brand/30 bg-brand/10 text-[#60a5fa]",
+  neutral: "border-transparent bg-hover text-muted",
+  bull: "border-transparent bg-bull-strong/15 text-bull",
+  bear: "border-transparent bg-bear-strong/15 text-bear",
+  warn: "border-transparent bg-warn/15 text-warn",
+  brand: "border-transparent bg-brand/15 text-brand-text",
   dim: "border-transparent bg-transparent text-dim",
 };
 

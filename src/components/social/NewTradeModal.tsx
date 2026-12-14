@@ -83,7 +83,7 @@ export function NewTradeModal() {
         </div>
 
         {q && (
-          <div className="flex items-center justify-between rounded-xl bg-canvas/70 px-4 py-3 text-sm">
+          <div className="flex items-center justify-between rounded-md border border-line-soft bg-canvas px-4 py-3 text-sm">
             <span className="text-xs text-muted" title={QUALITY_HUMAN[q.quality].hint}>
               Precio de entrada · {QUALITY_HUMAN[q.quality].label.toLowerCase()}
             </span>
@@ -126,8 +126,8 @@ export function NewTradeModal() {
           Añadir también a mi cartera simulada
         </label>
 
-        <div className="flex items-start gap-3 rounded-xl bg-brand/[0.06] p-4 text-xs leading-relaxed text-muted">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
+        <div className="flex items-start gap-3 rounded-md border border-line-soft p-4 text-xs leading-relaxed text-muted">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-dim" />
           El precio de entrada lo pone la plataforma con el último precio del mercado, así nadie puede hacer trampas. Lo que publiques no se puede borrar, solo cerrar.
         </div>
         <Disclaimer compact />

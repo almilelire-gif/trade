@@ -37,7 +37,7 @@ export function AlertsManager() {
               setSound(!sound);
               if (!sound) beep();
             }}
-            className={cn("btn btn-ghost", sound && "text-blue-400")}
+            className={cn("btn btn-ghost", sound && "text-strong")}
             aria-pressed={sound}
             title={sound ? "Silenciar avisos" : "Activar sonido en los avisos"}
           >
@@ -45,7 +45,7 @@ export function AlertsManager() {
           </button>
         }
       />
-      <div className="mx-5 mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-canvas/60 p-3 text-sm">
+      <div className="mx-5 mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-canvas p-3 text-sm">
         <span className="text-muted">Avisar si</span>
         <select value={symbol} onChange={(e) => setSymbol(e.target.value)} className="input h-9 w-40 text-sm">
           {ASSETS.map((a) => (

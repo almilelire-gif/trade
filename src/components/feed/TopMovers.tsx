@@ -51,7 +51,7 @@ export function TopMovers({ count = 4 }: { count?: number; stacked?: boolean }) 
           : movers.map(({ q, why }) => {
               const status = assetStatus(q, { mentions: mentions[q.symbol], keyNews: why?.impact === "high" });
               return (
-                <button key={q.symbol} onClick={() => openAsset(q.symbol)} className="flex w-full gap-3 rounded-xl p-2 text-left transition-colors hover:bg-elevated/50">
+                <button key={q.symbol} onClick={() => openAsset(q.symbol)} className="flex w-full gap-3 rounded-xl p-2 text-left transition-colors hover:bg-hover">
                   <AssetLogo symbol={q.symbol} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">

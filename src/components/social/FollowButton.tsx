@@ -14,7 +14,7 @@ export function FollowButton({ username, className }: { username: string; classN
         e.preventDefault();
         toggleFollow(username);
       }}
-      className={cn("btn h-8 shrink-0 px-3 text-xs", on ? "border-brand/40 text-blue-400" : "", className)}
+      className={cn("btn h-8 shrink-0 px-3 text-xs", on ? "bg-hover text-strong" : "", className)}
       aria-pressed={on}
       aria-label={on ? "Dejar de seguir" : "Seguir"}
       title={on ? "Dejar de seguir" : "Seguir"}

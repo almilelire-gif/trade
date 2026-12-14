@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 dismiss(t.id);
               }}
               className={cn(
-                "pointer-events-auto flex animate-fade-in cursor-pointer items-start gap-3 rounded-lg border bg-elevated/95 p-3 shadow-2xl shadow-black/50 backdrop-blur",
+                "pointer-events-auto flex animate-fade-in cursor-pointer items-start gap-3 rounded-md border bg-elevated p-3 shadow-xl shadow-black/50",
                 t.tone === "alert" ? "border-warn/40" : t.tone === "error" ? "border-bear/40" : "border-line",
               )}
             >

@@ -29,16 +29,15 @@ export function LiveStatus() {
 
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((v) => !v)} className="flex h-10 items-center gap-2 rounded-xl px-2.5 text-sm text-muted transition-colors hover:bg-surface hover:text-fg" aria-expanded={open} title="Estado de las fuentes de datos">
+      <button onClick={() => setOpen((v) => !v)} className="flex h-9 items-center gap-2 rounded-md px-2.5 text-[13px] text-muted transition-colors hover:bg-hover hover:text-strong" aria-expanded={open} title="Estado de las fuentes de datos">
         <span className="relative flex h-2 w-2">
-          {state === "live" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-bull opacity-60" />}
           <span className={cn("relative inline-flex h-2 w-2 rounded-full", dot)} />
         </span>
-        <span className="hidden font-medium md:inline">{label}</span>
+        <span className="hidden md:inline">{label === "En vivo" ? "En directo" : label}</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-50 w-80 animate-fade-in rounded-xl border border-line bg-elevated p-4 shadow-2xl shadow-black/60">
-          <p className="text-sm font-semibold text-fg">¿De dónde salen los datos?</p>
+        <div className="absolute right-0 top-10 z-50 w-80 animate-fade-in rounded-md border border-line-strong bg-elevated p-4 shadow-xl shadow-black/40">
+          <p className="text-sm font-semibold text-strong">¿De dónde salen los datos?</p>
           <p className="mb-3 text-xs text-dim">{age != null ? `Última actualización hace ${age}s` : "Conectando…"}</p>
           <Row label="Binance en tiempo real (cripto)" ok={wsLive} detail={market.live.status} />
           {(market.data?.sources ?? []).map((s) => (

@@ -20,14 +20,14 @@ export function ProfileSettings() {
         subtitle="Así te verá la comunidad"
         right={
           hydrated && (
-            <Link href={`/trader/${handle}`} className="text-xs font-medium text-blue-400 hover:underline">
+            <Link href={`/trader/${handle}`} className="text-xs font-medium text-brand-text hover:underline">
               Ver mi perfil →
             </Link>
           )
         }
       />
       <div className="flex items-center gap-4 px-5 pb-5">
-        <Avatar name={value || "?"} color="#3B82F6" size={48} />
+        <Avatar name={value || "?"} size={48} />
         <div className="min-w-0 flex-1">
           <div className="flex gap-2">
             <input value={value} onChange={(e) => setValue(e.target.value.toLowerCase())} className="input num" aria-label="Nombre de usuario" />

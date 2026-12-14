@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { LayoutGrid, Maximize2 } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 import Link from "next/link";
 import { useMarket, useNewsCounts } from "@/hooks/queries";
 import type { SectorId } from "@/lib/types";
@@ -23,8 +23,6 @@ export function HeatmapPanel({ compact = false, className = "" }: { compact?: bo
   return (
     <section className={`panel flex min-h-0 flex-col ${className}`}>
       <SectionHeader
-        icon={compact ? LayoutGrid : undefined}
-        tone="emerald"
         title="Mapa de mercado"
         subtitle={`${sizeHint} · ${COLOR_HINT[color]}`}
         right={
@@ -39,7 +37,7 @@ export function HeatmapPanel({ compact = false, className = "" }: { compact?: bo
           ) : null
         }
       />
-      <div className="px-5 pb-3">
+      <div className="px-4 pb-3">
         <HeatmapControls
           category={category}
           setCategory={(c) => {
@@ -56,7 +54,7 @@ export function HeatmapPanel({ compact = false, className = "" }: { compact?: bo
           compact={compact}
         />
       </div>
-      <div className="min-h-0 flex-1 px-3 pb-3">
+      <div className="min-h-0 flex-1 px-4 pb-4">
         <TreemapCanvas quotes={quotes} color={color} size={size} scale="balanced" category={category} zoom={zoom} onZoom={setZoom} news={news} />
       </div>
     </section>

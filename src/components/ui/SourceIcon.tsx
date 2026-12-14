@@ -27,14 +27,14 @@ export function SourceIcon({ item, size = 20, className }: { item: Pick<FeedItem
   const [, force] = useState(0);
   const [loaded, setLoaded] = useState(false);
   if (item.sourceType === "community") {
-    return <Avatar name={item.author ?? item.source} color="#3B82F6" size={size} className={className} />;
+    return <Avatar name={item.author ?? item.source} size={size} className={className} />;
   }
   const domain = domainOf(item);
   const src = domain ? faviconUrl(domain, 64) : null;
   const Fallback = item.sourceType === "social" ? MessagesSquare : Newspaper;
   return (
-    <span className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-elevated text-muted", className)} style={{ width: size, height: size }} aria-hidden>
-      <Fallback style={{ width: size * 0.6, height: size * 0.6 }} />
+    <span className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded bg-hover text-muted", className)} style={{ width: size, height: size }} aria-hidden>
+      <Fallback style={{ width: size * 0.6, height: size * 0.6 }} strokeWidth={1.8} />
       {src && !failed.has(src) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -49,7 +49,7 @@ export function SourceIcon({ item, size = 20, className }: { item: Pick<FeedItem
             failed.add(src);
             force((n) => n + 1);
           }}
-          className={cn("absolute inset-0 h-full w-full bg-white object-contain p-[2px] transition-opacity", loaded ? "opacity-100" : "opacity-0")}
+          className={cn("absolute inset-0 h-full w-full bg-white object-cover transition-opacity", loaded ? "opacity-100" : "opacity-0")}
         />
       )}
     </span>

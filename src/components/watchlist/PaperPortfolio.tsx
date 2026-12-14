@@ -35,14 +35,14 @@ export function PaperPortfolio() {
           ["Ganancia abierta", `${pnlOpen >= 0 ? "+" : ""}${formatPrice(pnlOpen, 2)} $`, pnlOpen],
           ["Ganancia cerrada", `${pnlClosed >= 0 ? "+" : ""}${formatPrice(pnlClosed, 2)} $`, pnlClosed],
         ].map(([l, v, n]) => (
-          <div key={l as string} className="rounded-xl bg-canvas/60 p-3">
+          <div key={l as string} className="rounded-xl bg-canvas p-3">
             <p className="text-xs text-dim">{l}</p>
             <p className={`num mt-1 text-base font-semibold ${n == null ? "text-fg" : (n as number) >= 0 ? "text-bull" : "text-bear"}`}>{v}</p>
           </div>
         ))}
       </div>
       {!rows.length ? (
-        <EmptyState icon={Wallet} title="Tu cartera está vacía" body="Pulsa “Simular en mi cartera” en cualquier trade de la comunidad, o “Simular compra” en la ficha de un activo." />
+        <EmptyState icon={Wallet} title="Tu cartera está vacía" body="Pulsa “Simular en mi cartera” en cualquier operación de la comunidad, o “Simular compra” en la ficha de un activo." />
       ) : (
         <ul className="px-3 pb-3">
           {rows.map(({ p, px, ret }) => (

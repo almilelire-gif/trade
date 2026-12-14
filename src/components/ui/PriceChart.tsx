@@ -27,7 +27,7 @@ export function PriceChart({ data, height = 160, decimals, label }: { data: numb
     return { pts, line, min, max, y, pad, area: `${line}L${pts[pts.length - 1][0]},${height}L0,${height}Z` };
   }, [w, data, height]);
   const up = data[data.length - 1] >= data[0];
-  const color = up ? "#10B981" : "#EF4444";
+  const color = up ? "#089981" : "#F23645";
   return (
     <div ref={ref} className="relative w-full" style={{ height }}>
       {geo && (
@@ -51,7 +51,7 @@ export function PriceChart({ data, height = 160, decimals, label }: { data: numb
           </defs>
           {[geo.max, (geo.max + geo.min) / 2, geo.min].map((v, i) => (
             <g key={i}>
-              <line x1={0} x2={w - geo.pad.r} y1={geo.y(v)} y2={geo.y(v)} stroke="#1E2230" strokeDasharray="3 3" />
+              <line x1={0} x2={w - geo.pad.r} y1={geo.y(v)} y2={geo.y(v)} stroke="#222733" strokeDasharray="3 3" />
               <text x={w - geo.pad.r + 6} y={geo.y(v) + 3} className="num fill-dim text-[10px]">
                 {formatPrice(v, decimals)}
               </text>
@@ -61,8 +61,8 @@ export function PriceChart({ data, height = 160, decimals, label }: { data: numb
           <path d={geo.line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
           {hi != null && (
             <g>
-              <line x1={geo.pts[hi][0]} x2={geo.pts[hi][0]} y1={0} y2={height} stroke="#64748B" strokeDasharray="2 3" />
-              <circle cx={geo.pts[hi][0]} cy={geo.pts[hi][1]} r={4} fill={color} stroke="#11131A" strokeWidth={2} />
+              <line x1={geo.pts[hi][0]} x2={geo.pts[hi][0]} y1={0} y2={height} stroke="#6E7583" strokeDasharray="2 3" />
+              <circle cx={geo.pts[hi][0]} cy={geo.pts[hi][1]} r={4} fill={color} stroke="#161A22" strokeWidth={2} />
             </g>
           )}
         </svg>

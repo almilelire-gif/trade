@@ -86,7 +86,7 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
               const open = expanded === t.id;
               return (
                 <Fragment key={t.id}>
-                  <tr id={t.id} className={cn("border-b border-line/60 hover:bg-elevated/40", open && "bg-elevated/40")}>
+                  <tr id={t.id} className={cn("border-b border-line hover:bg-elevated/40", open && "bg-elevated/40")}>
                     <td className="py-3 pl-5">
                       <button onClick={() => openAsset(t.symbol)} className="flex items-center gap-2.5 font-semibold hover:underline">
                         <AssetLogo symbol={t.symbol} size={28} />
@@ -124,7 +124,7 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
                     </td>
                   </tr>
                   {open && (
-                    <tr className="border-b border-line/60 bg-elevated/20">
+                    <tr className="border-b border-line bg-elevated/20">
                       <td colSpan={9} className="space-y-3 px-5 py-4">
                         <p className="text-[15px] leading-relaxed text-fg">
                           <span className="text-dim">Su idea: </span>

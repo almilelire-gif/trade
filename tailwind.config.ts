@@ -5,33 +5,48 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#090A0F",
-        surface: "#11131A",
-        elevated: "#181B26",
-        line: "#1E2230",
-        "line-strong": "#2A3042",
-        fg: "#F1F5F9",
-        muted: "#94A3B8",
-        dim: "#64748B",
-        bull: { DEFAULT: "#10B981", strong: "#059669" },
-        bear: { DEFAULT: "#EF4444", strong: "#DC2626" },
-        warn: "#F59E0B",
-        brand: "#3B82F6",
+        // Paleta "Grafito": grises neutros, verde azulado / rojo de mercado y un único azul de acción.
+        canvas: "#0F1116",
+        surface: "#161A22",
+        elevated: "#1C212B",
+        hover: "#232836",
+        line: "#262B36",
+        "line-strong": "#2C3240",
+        "line-soft": "#222733",
+        fg: "#D7DAE0",
+        strong: "#FFFFFF",
+        soft: "#B4B9C4",
+        muted: "#8B919E",
+        dim: "#6E7583",
+        bull: { DEFAULT: "#22AB94", strong: "#089981" },
+        bear: { DEFAULT: "#F7525F", strong: "#F23645" },
+        warn: "#F2A134",
+        brand: { DEFAULT: "#2B63E8", hover: "#2457D1", text: "#6C95F5" },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+      },
+      // Esquinas contenidas (2-6 px) en toda la interfaz.
+      borderRadius: {
+        sm: "2px",
+        DEFAULT: "3px",
+        md: "4px",
+        lg: "4px",
+        xl: "5px",
+        "2xl": "6px",
+        "3xl": "8px",
       },
       fontSize: {
         "2xs": ["0.6875rem", { lineHeight: "1rem" }],
       },
       keyframes: {
         "flash-up": {
-          "0%": { backgroundColor: "rgba(16,185,129,0.35)" },
+          "0%": { backgroundColor: "rgba(8,153,129,0.35)" },
           "100%": { backgroundColor: "transparent" },
         },
         "flash-down": {
-          "0%": { backgroundColor: "rgba(239,68,68,0.35)" },
+          "0%": { backgroundColor: "rgba(242,54,69,0.35)" },
           "100%": { backgroundColor: "transparent" },
         },
         shimmer: {

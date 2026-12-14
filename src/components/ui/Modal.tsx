@@ -26,12 +26,12 @@ export function Modal({
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
-        className={cn("flex max-h-[92dvh] w-full animate-fade-in flex-col rounded-t-2xl border border-line bg-surface shadow-2xl shadow-black/60 sm:max-w-lg sm:rounded-2xl", className)}
+        className={cn("flex max-h-[92dvh] w-full animate-fade-in flex-col rounded-t-md border border-line-strong bg-surface shadow-xl shadow-black/50 sm:max-w-lg sm:rounded-md", className)}
       >
         <div className="flex h-16 shrink-0 items-center justify-between px-5">
           <h2 className="text-base font-semibold">{title}</h2>

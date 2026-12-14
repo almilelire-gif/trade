@@ -69,7 +69,7 @@ export function WatchlistPanel({ compact = false, className }: { compact?: boole
                 <li
                   key={sym}
                   onClick={() => openAsset(sym)}
-                  className={cn("group flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-elevated/50", drawerSymbol === sym && "bg-elevated/60")}
+                  className={cn("group flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-hover", drawerSymbol === sym && "bg-elevated/60")}
                 >
                   <AssetLogo symbol={sym} size={36} />
                   <span className="min-w-0 flex-1">

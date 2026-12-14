@@ -4,16 +4,16 @@
 
 :root {
   color-scheme: dark;
-  --canvas: #090a0f;
-  --surface: #11131a;
-  --elevated: #181b26;
-  --line: #1e2230;
+  --canvas: #0f1116;
+  --surface: #161a22;
+  --elevated: #1c212b;
+  --line: #262b36;
 }
 
 html,
 body {
   background: var(--canvas);
-  color: #f1f5f9;
+  color: #d7dae0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -24,19 +24,20 @@ body {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "zero" 0;
+  letter-spacing: -0.01em;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2a3042 transparent;
+  scrollbar-color: #2c3240 transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: #2a3042;
-  border-radius: 8px;
+  background: #2c3240;
+  border-radius: 4px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -45,39 +46,42 @@ body {
 }
 
 ::selection {
-  background: rgba(59, 130, 246, 0.35);
+  background: rgba(43, 99, 232, 0.35);
 }
 
 @layer components {
   .panel {
-    @apply rounded-2xl border border-line/70 bg-surface;
+    @apply rounded-md border border-line bg-surface;
   }
   .panel-header {
-    @apply flex min-h-[56px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 pb-2 pt-4;
+    @apply flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2 pt-3.5;
   }
   .panel-title {
-    @apply flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-fg;
+    @apply flex items-center gap-2 text-[15px] font-semibold text-strong;
   }
   .panel-subtitle {
     @apply mt-0.5 text-xs text-dim;
   }
   .btn {
-    @apply inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-lg border border-line bg-elevated px-3 text-xs font-medium text-fg transition-colors hover:border-line-strong hover:bg-[#1f2331] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-[13px] font-medium text-fg transition-colors hover:bg-hover hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply border-brand bg-brand text-white hover:border-[#2563eb] hover:bg-[#2563eb];
+    @apply border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover hover:text-white;
   }
   .btn-ghost {
-    @apply border-transparent bg-transparent text-muted hover:bg-elevated hover:text-fg;
+    @apply border-transparent bg-transparent text-muted hover:bg-hover hover:text-strong;
   }
   .input {
-    @apply h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm text-fg placeholder:text-dim focus:border-brand/70 focus:outline-none focus:ring-2 focus:ring-brand/20;
+    @apply h-10 w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-fg placeholder:text-dim focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40;
   }
   .chip {
-    @apply inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full border border-line px-3 text-xs text-muted transition-colors hover:bg-elevated hover:text-fg;
+    @apply inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-3 text-xs text-muted transition-colors hover:bg-hover hover:text-strong;
   }
   .chip-active {
-    @apply border-brand/50 bg-brand/10 text-fg;
+    @apply bg-hover text-strong;
+  }
+  .link {
+    @apply text-brand-text hover:underline;
   }
 }
 

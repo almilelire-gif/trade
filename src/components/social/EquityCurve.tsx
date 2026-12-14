@@ -34,7 +34,7 @@ export function EquityCurve({ points, height = 200 }: { points: EquityPoint[]; h
   }, [w, points, height]);
 
   const last = points[points.length - 1]?.v ?? 100;
-  const color = last >= 100 ? "#10B981" : "#EF4444";
+  const color = last >= 100 ? "#089981" : "#F23645";
 
   return (
     <div ref={ref} className="relative w-full" style={{ height }}>
@@ -64,19 +64,19 @@ export function EquityCurve({ points, height = 200 }: { points: EquityPoint[]; h
           </defs>
           {geo.ticks.map((v, i) => (
             <g key={i}>
-              <line x1={geo.pad.l} x2={w - geo.pad.r} y1={geo.y(v)} y2={geo.y(v)} stroke="#1E2230" strokeDasharray={Math.abs(v - 100) < 0.01 ? "0" : "3 3"} />
+              <line x1={geo.pad.l} x2={w - geo.pad.r} y1={geo.y(v)} y2={geo.y(v)} stroke="#222733" strokeDasharray={Math.abs(v - 100) < 0.01 ? "0" : "3 3"} />
               <text x={geo.pad.l - 6} y={geo.y(v) + 3} textAnchor="end" className="num fill-dim text-[10px]">
                 {v.toFixed(1)}
               </text>
             </g>
           ))}
-          <line x1={geo.pad.l} x2={w - geo.pad.r} y1={geo.y(100)} y2={geo.y(100)} stroke="#2A3042" />
+          <line x1={geo.pad.l} x2={w - geo.pad.r} y1={geo.y(100)} y2={geo.y(100)} stroke="#2C3240" />
           <path d={geo.area} fill="url(#eq-fill)" />
           <path d={geo.line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
           {hi != null && (
             <g>
-              <line x1={geo.xy[hi][0]} x2={geo.xy[hi][0]} y1={geo.pad.t} y2={height - geo.pad.b} stroke="#64748B" strokeDasharray="2 3" />
-              <circle cx={geo.xy[hi][0]} cy={geo.xy[hi][1]} r={4} fill={color} stroke="#11131A" strokeWidth={2} />
+              <line x1={geo.xy[hi][0]} x2={geo.xy[hi][0]} y1={geo.pad.t} y2={height - geo.pad.b} stroke="#6E7583" strokeDasharray="2 3" />
+              <circle cx={geo.xy[hi][0]} cy={geo.xy[hi][1]} r={4} fill={color} stroke="#161A22" strokeWidth={2} />
             </g>
           )}
           <text x={geo.pad.l} y={height - 4} className="num fill-dim text-[10px]">

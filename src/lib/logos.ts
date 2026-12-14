@@ -1,8 +1,7 @@
 // Fuentes públicas y gratuitas de logotipos. Cada activo tiene una lista ordenada
 // de URLs; el componente <AssetLogo> prueba una tras otra y, si todas fallan,
-// muestra un avatar con iniciales y un degradado único (nunca un icono roto).
+// muestra las iniciales sobre fondo neutro (nunca un icono roto).
 import { ASSET_MAP } from "./assets";
-import { hashString } from "./random";
 
 /** Dominio corporativo de cada acción (para el favicon de Google como respaldo). */
 const STOCK_DOMAINS: Record<string, string> = {
@@ -69,12 +68,6 @@ export function logoSources(symbol: string): string[] {
     if (domain) out.push(faviconUrl(domain, 128));
   }
   return out;
-}
-
-/** Degradado estable y único derivado de un texto (ticker, usuario…). */
-export function gradientFor(seed: string) {
-  const h = hashString(seed) % 360;
-  return `linear-gradient(135deg, hsl(${h} 65% 48%), hsl(${(h + 48) % 360} 70% 32%))`;
 }
 
 /** Dos iniciales legibles: "BRK.B" → "BR", "Eli Lilly" → "EL". */

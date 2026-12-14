@@ -53,7 +53,7 @@ export function GainersLosers() {
   const { openAsset } = useUI();
   const sorted = [...quotes].sort((a, b) => b.change1d - a.change1d);
   const Row = ({ q }: { q: AssetQuote }) => (
-    <button onClick={() => openAsset(q.symbol)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-elevated/60">
+    <button onClick={() => openAsset(q.symbol)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-hover">
       <AssetLogo symbol={q.symbol} size={32} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">{q.name}</span>

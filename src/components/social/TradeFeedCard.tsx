@@ -2,7 +2,7 @@
 // Tarjeta social de una operación publicada: quién, qué y por qué.
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Heart, MessageCircle, Wallet } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
 import type { AssetQuote, TradeView } from "@/lib/types";
 import { useUser } from "@/components/providers/UserState";
 import { useToast } from "@/components/providers/Toaster";
@@ -14,27 +14,24 @@ import { Change } from "@/components/ui/Price";
 import { useUI } from "@/components/providers/UIState";
 import { formatPrice } from "@/lib/format";
 import { HORIZON_HUMAN, STYLE_HUMAN } from "@/lib/humanize";
-import { CHIP_TONES } from "@/components/ui/IconChip";
 import { cn } from "@/lib/utils";
 
 export function SideBadge({ side, size = "sm" }: { side: "BUY" | "SELL"; size?: "sm" | "md" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full font-semibold tracking-wide",
-        size === "md" ? "h-7 px-3 text-xs" : "h-5 px-2 text-[10px]",
-        side === "BUY" ? "bg-bull/15 text-emerald-400" : "bg-bear/15 text-red-400",
+        "inline-flex shrink-0 items-center rounded-[3px] font-semibold uppercase tracking-[0.04em]",
+        size === "md" ? "h-7 px-3 text-xs" : "h-[22px] px-2 text-[11px]",
+        side === "BUY" ? "bg-bull-strong/15 text-bull" : "bg-bear-strong/15 text-bear",
       )}
     >
-      {side === "BUY" ? "COMPRA" : "VENTA"}
+      {side === "BUY" ? "Compra" : "Venta"}
     </span>
   );
 }
 
 export function StyleBadge({ style }: { style: keyof typeof STYLE_HUMAN }) {
-  const s = STYLE_HUMAN[style];
-  const tone = { blue: CHIP_TONES.blue, violet: CHIP_TONES.violet, emerald: CHIP_TONES.emerald, amber: CHIP_TONES.amber }[s.tone];
-  return <span className={cn("inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[10px] font-medium", tone)}>{s.label}</span>;
+  return <span className="inline-flex h-5 shrink-0 items-center whitespace-nowrap rounded-[3px] bg-hover px-2 text-[11px] text-muted">{STYLE_HUMAN[style].label}</span>;
 }
 
 export function useCopyTrade() {
@@ -86,72 +83,79 @@ export function TradeFeedCard({ t, quotes, showTrader = true, traderReturn }: { 
   const horizon = HORIZON_HUMAN[t.horizon];
 
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-line/70 bg-surface p-5 transition-colors hover:border-line-strong">
+    <article className="flex h-full flex-col rounded-md border border-line bg-surface p-5 transition-colors hover:border-line-strong">
       {showTrader && (
         <header className="flex items-center gap-3">
           <Link href={`/trader/${t.username}`} className="shrink-0">
-            <Avatar name={t.username} color={t.trader?.avatarColor ?? "#3B82F6"} size={40} />
+            <Avatar name={t.username} size={38} />
           </Link>
           <div className="min-w-0 flex-1">
-            <Link href={`/trader/${t.username}`} className="block truncate text-sm font-semibold text-fg hover:underline">
+            <Link href={`/trader/${t.username}`} className="block truncate text-[15px] font-medium text-strong hover:underline">
               {name}
             </Link>
-            <p className="flex items-center gap-1.5 text-xs text-dim">
-              {traderReturn != null && (
-                <span title="Rentabilidad total de su cartera simulada">
-                  <Change value={traderReturn} digits={1} className="font-medium" /> total
-                </span>
-              )}
-              {traderReturn != null && <span aria-hidden>·</span>}
-              <TimeAgo iso={closed ? t.closedAt! : t.openedAt} />
+            <p className="truncate text-xs text-dim">
+              @{t.username} · <TimeAgo iso={closed ? t.closedAt! : t.openedAt} />
             </p>
           </div>
-          {t.trader && <StyleBadge style={t.trader.style} />}
+          {traderReturn != null && (
+            <span className="shrink-0 text-right" title="Rentabilidad total de su cartera simulada">
+              <Change value={traderReturn} digits={1} className="text-sm font-semibold" />
+            </span>
+          )}
         </header>
       )}
 
-      <button onClick={() => openAsset(t.symbol)} className={cn("flex items-center gap-4 rounded-xl bg-canvas/60 p-4 text-left transition-colors hover:bg-canvas", showTrader && "mt-4")}>
-        <AssetLogo symbol={t.symbol} size={48} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="truncate text-base font-semibold">{live?.name ?? t.symbol}</span>
-            <SideBadge side={t.side} />
-          </div>
-          <p className="mt-1 text-xs text-muted">
-            Entrada <span className="num font-medium text-fg">{formatPrice(t.entryPrice)}</span>
-            <span className="mx-1.5 text-dim">·</span>
-            <span title={horizon.hint}>{horizon.label}</span>
-          </p>
-        </div>
-        <div className="shrink-0 text-right" title={closed ? "Resultado final de la operación" : "Resultado hasta ahora"}>
-          <p className="text-[10px] text-dim">{closed ? "Cerrada" : "Ahora"}</p>
-          <Change value={pnl} digits={1} className="text-sm font-semibold" />
-        </div>
+      <button onClick={() => openAsset(t.symbol)} className={cn("group flex items-center gap-3 text-left", showTrader && "mt-[18px]")}>
+        <AssetLogo symbol={t.symbol} size={40} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-medium text-strong group-hover:underline">{live?.name ?? t.symbol}</span>
+          <span className="num text-xs text-dim">{t.symbol}</span>
+        </span>
+        <SideBadge side={t.side} />
       </button>
 
-      <p className="mt-4 flex-1 text-[15px] leading-relaxed text-muted">{t.thesis}</p>
+      <dl className="mt-3.5 flex flex-wrap gap-x-7 gap-y-2">
+        <div>
+          <dt className="text-xs text-dim">Entrada</dt>
+          <dd className="num mt-0.5 text-sm font-medium text-fg">{formatPrice(t.entryPrice)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-dim">Plazo</dt>
+          <dd className="mt-0.5 text-sm font-medium text-fg" title={horizon.hint}>
+            {horizon.label}
+          </dd>
+        </div>
+        <div title={closed ? "Resultado final de la operación" : "Resultado hasta ahora"}>
+          <dt className="text-xs text-dim">{closed ? "Resultado" : "Desde la entrada"}</dt>
+          <dd className="mt-0.5 text-sm font-medium">
+            <Change value={pnl} digits={1} />
+          </dd>
+        </div>
+      </dl>
 
-      <footer className="mt-4 flex flex-wrap items-center gap-2 border-t border-line/50 pt-3">
+      <p className="mt-3.5 flex-1 text-sm leading-relaxed text-soft">{t.thesis}</p>
+
+      <footer className="mt-4 flex flex-wrap items-center gap-1 border-t border-line-soft pt-3 text-[13px]">
         <button
           onClick={like.toggle}
-          className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm transition-colors hover:bg-elevated", like.liked ? "text-pink-400" : "text-dim hover:text-fg")}
+          className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-2 transition-colors hover:bg-hover", like.liked ? "text-bear" : "text-muted hover:text-strong")}
           aria-pressed={like.liked}
           title={like.liked ? "Quitar Me gusta" : "Me gusta"}
         >
-          <Heart className={cn("h-4 w-4", like.liked && "fill-current")} /> <span className="num">{like.count}</span>
+          <Heart className={cn("h-4 w-4", like.liked && "fill-current")} strokeWidth={1.8} /> <span className="num">{like.count}</span>
         </button>
-        <Link href={`/trader/${t.username}#${t.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-dim transition-colors hover:bg-elevated hover:text-fg" title="Comentarios">
-          <MessageCircle className="h-4 w-4" /> <span className="num">{t.commentCount}</span>
+        <Link href={`/trader/${t.username}#${t.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-muted transition-colors hover:bg-hover hover:text-strong" title="Comentarios">
+          <MessageCircle className="h-4 w-4" strokeWidth={1.8} /> <span className="num">{t.commentCount}</span>
         </Link>
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex items-center gap-1.5">
           {showTrader && (
-            <Link href={`/trader/${t.username}`} className="btn btn-ghost">
+            <Link href={`/trader/${t.username}`} className="btn btn-ghost h-8 px-2.5">
               Ver perfil
             </Link>
           )}
           {!closed && (
-            <button onClick={() => copy(t, current)} className="btn" title="Copia esta idea en tu cartera simulada (sin dinero real)">
-              <Wallet className="h-4 w-4" /> Simular en mi cartera
+            <button onClick={() => copy(t, current)} className="btn h-8 px-3" title="Copia esta idea en tu cartera simulada (sin dinero real)">
+              Simular en mi cartera
             </button>
           )}
         </span>

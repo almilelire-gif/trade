@@ -42,7 +42,7 @@ export function TrendingTickers() {
           rows.map(([sym, r]) => {
             const neutral = r.n - r.bull - r.bear;
             return (
-              <button key={sym} onClick={() => openAsset(sym)} className="grid w-full grid-cols-[24px_56px_1fr_24px_52px] items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-elevated/50">
+              <button key={sym} onClick={() => openAsset(sym)} className="grid w-full grid-cols-[24px_56px_1fr_24px_52px] items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-hover">
                 <AssetLogo symbol={sym} size={22} />
                 <span className="num text-left font-semibold">{sym}</span>
                 <span className="flex h-1.5 gap-[2px] overflow-hidden rounded-full" style={{ width: `${(r.n / max) * 100}%` }}>

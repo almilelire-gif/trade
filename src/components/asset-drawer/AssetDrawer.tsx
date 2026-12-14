@@ -3,7 +3,7 @@
 // celda del mapa, pill de ticker o resultado de búsqueda (cross-filtering).
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ChevronDown, Heart, Plus, Wallet, X, Users, Newspaper, Sparkles } from "lucide-react";
+import { Bell, ChevronDown, Heart, Plus, Wallet, X } from "lucide-react";
 import { useUI } from "@/components/providers/UIState";
 import { useUser } from "@/components/providers/UserState";
 import { useToast } from "@/components/providers/Toaster";
@@ -21,7 +21,6 @@ import { SideBadge } from "@/components/social/TradeFeedCard";
 import { cn } from "@/lib/utils";
 import { AssetLogo } from "@/components/ui/AssetLogo";
 import { Tag } from "@/components/ui/Tag";
-import { IconChip } from "@/components/ui/IconChip";
 import { SourceIcon, sourceName } from "@/components/ui/SourceIcon";
 import { assetStatus, moveStrength, QUALITY_HUMAN } from "@/lib/humanize";
 
@@ -73,18 +72,18 @@ export function AssetDrawer() {
       <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={closeAsset} />
       <aside
         key={drawerSymbol}
-        className="fixed bottom-0 right-0 top-16 z-50 flex w-full animate-slide-in-right flex-col border-l border-line bg-surface shadow-2xl shadow-black/60 sm:w-[440px]"
+        className="fixed bottom-0 right-0 top-14 z-50 flex w-full animate-slide-in-right flex-col border-l border-line bg-surface shadow-xl shadow-black/40 sm:w-[440px]"
         aria-label={`Detalle de ${def?.name ?? drawerSymbol}`}
       >
         <header className="flex items-center gap-3 p-5 pb-3">
           <AssetLogo symbol={drawerSymbol} size={48} />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-semibold leading-tight">{def?.name ?? drawerSymbol}</h2>
+            <h2 className="truncate text-lg font-semibold leading-tight text-strong">{def?.name ?? drawerSymbol}</h2>
             <p className="mt-0.5 truncate text-xs text-dim">
               <span className="num">{drawerSymbol}</span> · {def ? SECTORS[def.sector].label : ""}
             </p>
           </div>
-          <button onClick={() => toggleWatch(drawerSymbol)} className={cn("btn h-9 w-9 px-0", watched && "border-pink-500/40 text-pink-400")} aria-pressed={watched} title={watched ? "Quitar de favoritos" : "Añadir a favoritos"}>
+          <button onClick={() => toggleWatch(drawerSymbol)} className={cn("btn h-9 w-9 px-0", watched && "text-bear")} aria-pressed={watched} title={watched ? "Quitar de favoritos" : "Añadir a favoritos"}>
             <Heart className={cn("h-4 w-4", watched && "fill-current")} />
           </button>
           <button onClick={closeAsset} className="btn btn-ghost h-9 w-9 px-0" aria-label="Cerrar panel">
@@ -103,7 +102,7 @@ export function AssetDrawer() {
               <div className="space-y-4 px-5 pb-5">
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <FlashPrice value={q.price} decimals={q.decimals} className="text-3xl font-semibold tracking-tight" />
+                    <FlashPrice value={q.price} decimals={q.decimals} className="text-3xl font-semibold text-strong" />
                     <div className="mt-1 flex items-center gap-2">
                       <Change value={q.change1d} arrow className="text-sm font-medium" />
                       <span className="text-xs text-dim">hoy</span>
@@ -131,7 +130,7 @@ export function AssetDrawer() {
                   decimals={q.decimals}
                   label={(i, n) => (range === "24h" ? `hace ${Math.round(((n - 1 - i) / (n - 1)) * 24)} h` : `hace ${n - 1 - i} días`)}
                 />
-                <button onClick={() => setMore((v) => !v)} className="flex items-center gap-1 text-xs font-medium text-dim hover:text-fg" aria-expanded={more}>
+                <button onClick={() => setMore((v) => !v)} className="flex items-center gap-1 text-xs text-dim hover:text-strong" aria-expanded={more}>
                   {more ? "Ocultar detalles" : "Ver más detalles"} <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", more && "rotate-180")} />
                 </button>
                 {more && (
@@ -144,7 +143,7 @@ export function AssetDrawer() {
                       ["Actividad vs. normal", q.relVolume ? formatMultiple(q.relVolume) : "—"],
                       ["Actualizado", new Date(q.updatedAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })],
                     ].map(([l, v]) => (
-                      <div key={l as string} className="rounded-xl bg-canvas/60 p-3">
+                      <div key={l as string} className="rounded-md border border-line-soft p-3">
                         <p className="text-[11px] text-dim">{l}</p>
                         <p className="num mt-1 text-sm text-fg">{v}</p>
                       </div>
@@ -154,9 +153,9 @@ export function AssetDrawer() {
               </div>
 
               {why && (
-                <section className="mx-5 rounded-2xl bg-amber-500/[0.06] p-4">
-                  <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-amber-400">
-                    <Sparkles className="h-4 w-4" /> ¿Por qué se mueve hoy?
+                <section className="mx-5 rounded-md border border-line bg-canvas p-4">
+                  <p className="mb-2 text-sm font-semibold text-strong">
+                    ¿Por qué se mueve hoy?
                   </p>
                   <p className="text-sm leading-relaxed text-fg">{why.text}</p>
                   {why.catalyst && (
@@ -172,7 +171,7 @@ export function AssetDrawer() {
 
               <div className="grid grid-cols-2 gap-2 p-5">
                 <button className="btn btn-primary h-10" onClick={() => openNewTrade({ symbol: drawerSymbol })}>
-                  <Plus className="h-4 w-4" /> Publicar trade
+                  <Plus className="h-4 w-4" /> Publicar operación
                 </button>
                 <button
                   className="btn h-10"
@@ -198,9 +197,9 @@ export function AssetDrawer() {
                 </div>
               </div>
 
-              <section className="border-t border-line/60 pt-2">
+              <section className="border-t border-line pt-2">
                 <p className="panel-title px-5 pt-3">
-                  <IconChip icon={Users} tone="violet" size={28} /> Quién lo tiene ahora
+                  Quién lo tiene ahora
                 </p>
                 <div className="p-3">
                   {detail.isLoading ? (
@@ -209,8 +208,8 @@ export function AssetDrawer() {
                     detail.data.holders.slice(0, 8).map((t) => {
                       const pnl = t.side === "BUY" ? (q.price / t.entryPrice - 1) * 100 : (1 - q.price / t.entryPrice) * 100;
                       return (
-                        <Link key={t.id} href={`/trader/${t.username}#${t.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-elevated">
-                          <Avatar name={t.username} color={t.trader?.avatarColor ?? "#3B82F6"} size={32} />
+                        <Link key={t.id} href={`/trader/${t.username}#${t.id}`} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-hover">
+                          <Avatar name={t.username} size={32} />
                           <span className="min-w-0 flex-1 truncate text-sm text-fg">{t.trader?.displayName ?? t.username}</span>
                           <SideBadge side={t.side} />
                           <Change value={pnl} digits={1} className="w-14 text-right text-xs font-medium" />
@@ -236,9 +235,9 @@ export function AssetDrawer() {
                 </div>
               </section>
 
-              <section className="border-t border-line/60 pt-2">
+              <section className="border-t border-line pt-2">
                 <p className="panel-title px-5 pt-3">
-                  <IconChip icon={Newspaper} tone="orange" size={28} /> Noticias de hoy
+                  Noticias de hoy
                 </p>
                 <div className="pt-1">
                   {news.length ? (
