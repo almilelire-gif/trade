@@ -1,6 +1,6 @@
 # Inversum · Plan del motor de noticias 24/7
 
-> **Objetivo:** que Inversum detecte, contraste y entregue las noticias que mueven el mercado **antes que la mayoría de las apps para inversores particulares**, funcionando las 24 horas y con **coste fijo de 0 €** (como mucho, un dominio de unos 10 €/año).
+> **Objetivo:** que Inversum detecte, contraste y entregue las noticias que mueven el mercado **antes que la mayoría de las apps para inversores particulares**, funcionando las 24 horas y con **coste fijo de 0 €**: sin dominio de pago y sin IA de traducción.
 >
 > Este documento es el plan técnico completo: arquitectura, fuentes, cómo se contrasta la información, base de datos, entrega en tiempo real, fases de construcción, métricas de calidad, riesgos y aspectos legales.
 
@@ -15,7 +15,9 @@
 | **Web** | Sigue en **Vercel**. Lee las noticias del motor y, si el motor cae, vuelve al modo actual (lectura directa de RSS). | 0 € |
 | **Fuentes** | 150–250 fuentes en 5 niveles. Prioridad a las **fuentes de origen** (SEC, comunicados oficiales, bancos centrales, suspensiones de cotización, datos macro) sobre los medios que las repiten. | 0 € |
 | **Contraste** | Cada noticia se agrupa en una **historia**. La historia pasa por los estados *Rumor → Publicado → Contrastado → Oficial*, según cuántas fuentes **independientes** la confirman y si hay fuente primaria. | 0 € |
-| **IA** | **Local** para todo el volumen: traducción al español, sentimiento financiero y similitud. **IA en la nube gratuita** solo para resumir las 100–300 historias más importantes del día. | 0 € |
+| **Idioma** | **Sin traducción automática:** cada noticia se muestra en su idioma original (titular y extracto tal cual). La interfaz sigue en español. | 0 € |
+| **IA** | Solo **local** y solo para analizar, no para redactar: sentimiento financiero y similitud entre noticias (para agrupar y contrastar). Los resúmenes con IA quedan como opción desactivada (§4.5). | 0 € |
+| **Acceso HTTPS sin dominio** | Subdominio gratuito de **DuckDNS** (p. ej. `inversum.duckdns.org`) más **Caddy**, que obtiene y renueva solo el certificado de Let's Encrypt. Cuando haya dominio propio, se cambia en 5 minutos. | 0 € |
 | **Entrega** | Tiempo real en la web por **SSE**, alertas por **bot de Telegram** y **notificaciones push** al móvil (PWA). | 0 € |
 | **Latencia objetivo** | Fuentes de origen: **< 60 s** desde que se publican (< 15 s en datos macro programados). Medios: **< 2 min**. | — |
 
@@ -46,7 +48,7 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
  Fuentes externas   │  ┌────────────┐   ┌─────────────┐   ┌──────────────┐   ┌──────────────────────┐  │
  (RSS, Atom, JSON,──┼─▶│ Planificador│──▶│  Recolector │──▶│  Normalizador │──▶│ Pipeline de análisis │  │
   HTML, WebSocket)  │  │ por fuente  │   │ (HTTP/WS)   │   │ + huella      │   │ tickers · entidades  │  │
-                    │  └────────────┘   └─────────────┘   └──────────────┘   │ idioma · traducción  │  │
+                    │  └────────────┘   └─────────────┘   └──────────────┘   │ idioma · sentimiento │  │
                     │        ▲                 │ guarda bruto                 │ sentimiento · tipo   │  │
                     │        │                 ▼                              └──────────┬───────────┘  │
                     │  ┌────────────┐   ┌─────────────────────────────────────────────────▼─────────┐   │
@@ -60,7 +62,7 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
                     │                   │ (historias)    │            └──────────────────┘              │
                     │                   └───────┬────────┘                                              │
                     │                   ┌───────▼────────┐                                              │
-                    │                   │ API + SSE      │◀── Cloudflare Tunnel (HTTPS, sin puertos)    │
+                    │                   │ API + SSE      │◀── Caddy (HTTPS) · inversum.duckdns.org     │
                     │                   └────────────────┘                                              │
                     └──────────────────────────────────────────────────────────────────────────────────┘
                                                 │
@@ -80,7 +82,8 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
 - **Todo en TypeScript**, el mismo lenguaje que la web, para reutilizar `src/services/nlp`.
   - Los modelos de IA locales corren en Node con **ONNX Runtime / transformers.js**, sin segundo lenguaje.
 - **PostgreSQL como cola de trabajos** (con `pg-boss`) y como **bus de eventos** (`LISTEN/NOTIFY`): no hace falta Redis ni Kafka. Con 10.000–50.000 noticias al día va sobrado.
-- **Cloudflare Tunnel** publica la API con HTTPS sin abrir puertos ni gestionar certificados.
+- **Caddy + DuckDNS** publica la API con HTTPS sin comprar dominio: DuckDNS da un subdominio gratuito que apunta a la IP de la máquina y Caddy gestiona el certificado solo. Solo se abren los puertos 80 y 443 (en la lista de seguridad de Oracle y en el cortafuegos de la máquina); la base de datos y el resto de servicios no son accesibles desde fuera.
+- Con dominio propio en el futuro, se puede pasar a Cloudflare Tunnel (sin puertos abiertos) cambiando solo la configuración de entrada.
 
 ### 2.2 Servicios (Docker Compose en la máquina virtual)
 
@@ -88,15 +91,15 @@ El feed actual (`src/services/feed/feedService.ts`) funciona así:
 |---|---|
 | `postgres` | PostgreSQL 16 con `pgvector` y `pg_trgm`. Datos en el volumen de 200 GB. |
 | `ingestor` | Planificador y recolectores (HTTP con ETag/Last-Modified, WebSocket, WebSub). Guarda el contenido bruto. |
-| `analyzer` | Normaliza, extrae tickers y entidades, detecta idioma, traduce, calcula sentimiento y vectores semánticos. |
+| `analyzer` | Normaliza, extrae tickers y entidades, detecta idioma, calcula sentimiento y vectores semánticos. |
 | `clusterer` | Agrupa en historias, calcula el estado de contraste y la puntuación de impacto. |
 | `notifier` | Evalúa reglas (globales y de cada usuario) y envía Telegram y Web Push. |
 | `api` | REST (`/news`, `/stories`, `/sources/health`) y **SSE** (`/stream`). |
-| `cloudflared` | Túnel HTTPS hacia Cloudflare. |
-| `backup` | `pg_dump` cada noche a Cloudflare R2 (capa gratuita), comprimido y cifrado. |
+| `caddy` | Proxy HTTPS con certificado automático para el subdominio de DuckDNS; actualiza la IP en DuckDNS si cambia. |
+| `backup` | `pg_dump` cada noche a Oracle Object Storage (incluido en el plan gratuito; comprobar el cupo en la consola), comprimido y cifrado. |
 | `uptime-kuma` | Vigila los servicios y la frescura de cada fuente; avisa por Telegram si algo para. |
 
-Los procesos van separados para que un fallo en la traducción, por ejemplo, **no frene la ingesta**. La ingesta nunca espera al análisis: guarda y sigue.
+Los procesos van separados para que un fallo en el análisis de sentimiento, por ejemplo, **no frene la ingesta**. La ingesta nunca espera al análisis: guarda y sigue.
 
 ---
 
@@ -184,7 +187,7 @@ Una noticia de mercado casi siempre **nace** en uno de estos sitios: un registro
 3. **Huella:**
    - Hash exacto (URL y título) para descartar repetidos al instante.
    - **SimHash/MinHash** del texto para detectar copias casi idénticas: la misma nota de agencia publicada en 30 webs.
-4. **Idioma y traducción:** se detecta el idioma y se traduce **al español** con un modelo local (familia Opus-MT en→es, en CPU). Se guarda siempre el original.
+4. **Idioma:** se detecta el idioma (para filtrar y para elegir el modelo de análisis). **No se traduce:** la noticia se guarda y se muestra en su idioma original. Las etiquetas que genera la app (tipo de noticia, estado, impacto) sí aparecen en español porque son de la interfaz.
 5. **Entidades:**
    - Tickers (extractor actual, ampliado con la lista de emisores de la SEC, tickers europeos y alias como «la Fed» o «Nvidia»).
    - Personas, países, organismos.
@@ -241,7 +244,9 @@ Combinación ponderada de:
 - **Reacción del mercado** (§4.4).
 - **Interés de los usuarios:** cuántos tienen el activo en favoritos.
 
-Solo las historias por encima de un umbral (por ejemplo, 60), unas **100–300 al día**, pasan por la **IA en la nube gratuita**. Esa IA genera un resumen de 2–3 frases en español, el porqué importa y los activos afectados. Así se respetan los cupos gratuitos: según fuentes comunitarias, unas 500 peticiones/día con Gemini Flash-Lite y unas 1.000/día con Groq. Hay que comprobarlo en cada consola porque cambian a menudo. Se usan **dos proveedores con relevo automático** y, si ambos se agotan, se muestra el resumen extractivo local. **Nada depende de la IA externa para funcionar.**
+El resumen de cada historia es **extractivo**: el titular y el extracto de su fuente más fiable, sin reescribir nada.
+
+*Opción desactivada, para más adelante:* resúmenes generados con IA en la nube gratuita solo para las 100–300 historias más importantes del día (según fuentes comunitarias, los cupos gratuitos rondan 500 peticiones/día en Gemini Flash-Lite y 1.000/día en Groq; cambian a menudo). Nada del sistema depende de ello.
 
 ### 4.6 Reputación que aprende
 
@@ -258,9 +263,9 @@ PostgreSQL 16 con `pgvector` y `pg_trgm`. Tablas principales:
 | `sources` | id, nombre, url, tipo de recolector, nivel S/A/B/C/D, frecuencia mín./máx., límites, idioma, región, activa, reputación |
 | `source_fetches` | fuente, hora, estado HTTP, ms, nuevas, ETag; para la salud y la latencia (se conserva 14 días) |
 | `raw_items` | contenido bruto tal cual llegó, fuente, `first_seen_at`, hash; se conserva 30–90 días |
-| `articles` | noticia normalizada: título original y en español, extracto, URL canónica, `published_at`, `first_seen_at`, idioma, simhash, embedding, sentimiento, tipo, `story_id` |
+| `articles` | noticia normalizada: título y extracto en su idioma original, URL canónica, `published_at`, `first_seen_at`, idioma, simhash, embedding, sentimiento, tipo, `story_id` |
 | `article_entities` | artículo, entidad (ticker, persona, país, organismo), relevancia |
-| `stories` | titular, resumen ES, estado de contraste, nº fuentes independientes, primaria sí/no, impacto, primera fuente, `first_seen_at`, reacción de mercado |
+| `stories` | titular, resumen extractivo, estado de contraste, nº fuentes independientes, primaria sí/no, impacto, primera fuente, `first_seen_at`, reacción de mercado |
 | `story_events` | cronología: «fuente X se suma», «pasa a Oficial», «desmentido» |
 | `scheduled_events` | calendario macro y de resultados: hora, país, previsión, anterior, dato real, fuente oficial |
 | `alert_rules` | reglas por usuario: tickers, tipos, impacto mínimo, canales |
@@ -279,14 +284,14 @@ PostgreSQL 16 con `pgvector` y `pg_trgm`. Tablas principales:
 - Entrada: 10.000–30.000 artículos al día. Con unos 3 KB por artículo (incluido el vector), son 30–90 MB/día y **11–33 GB/año**.
 - Cabe de sobra en 200 GB. Además, a los 90 días se borra el bruto y se conservan las historias y los artículos.
 
-**Copias de seguridad:** `pg_dump` cada noche, cifrado, a Cloudflare R2, con 7 copias diarias y 4 semanales. Se hace una **prueba de restauración mensual**.
+**Copias de seguridad:** `pg_dump` cada noche, cifrado, a Oracle Object Storage, con 7 copias diarias y 4 semanales. Se hace una **prueba de restauración mensual**.
 
 ---
 
 ## 6. Entrega en tiempo real
 
 1. **En la web (SSE):**
-   - El navegador abre `GET /stream` contra el motor, a través de Cloudflare Tunnel.
+   - El navegador abre `GET /stream` contra el motor (`https://inversum.duckdns.org/stream`).
    - Cada historia nueva o que sube de estado llega al instante.
    - Lleva latido cada 25 s y reconexión automática con `Last-Event-ID`, para no perder nada.
    - Cada noticia muestra **«detectada hace 12 s»**.
@@ -324,7 +329,7 @@ PostgreSQL 16 con `pgvector` y `pg_trgm`. Tablas principales:
 |---|---|
 | Oracle reclama la máquina por estar «inactiva» (CPU, red y RAM por debajo del 20 % durante 7 días) | Pasar la cuenta a *Pay As You Go*: sigue siendo gratis dentro de los límites y, según varias guías, el reclamo por inactividad solo afecta a cuentas gratuitas (confirmarlo en la documentación de Oracle). Además, los modelos locales mantienen un uso real de CPU. **No** se generan cargas artificiales. |
 | No hay capacidad ARM gratuita en la región | Reintentar en otra franja o región al crear la cuenta. Alternativa temporal: el e2-micro gratuito de Google Cloud (1 núcleo compartido y 1 GB), solo para la ingesta crítica. |
-| Cae la máquina | La web vuelve sola al modo RSS directo. Uptime Kuma, más un vigilante externo gratuito (Worker de Cloudflare cada minuto), avisa por Telegram. Recuperación desde copia y script de instalación en **< 30 min**. |
+| Cae la máquina | La web vuelve sola al modo RSS directo. Uptime Kuma, más un vigilante externo gratuito (Worker de Cloudflare cada minuto en su subdominio gratuito `workers.dev`, sin dominio propio), avisa por Telegram. Recuperación desde copia y script de instalación en **< 30 min**. |
 | Una fuente cambia de formato o desaparece | Alerta automática de «fuente sin datos en X min», tests de contrato por recolector y panel de salud. |
 | Una fuente nos bloquea | Se respeta: se desactiva y se busca una alternativa oficial. |
 | Los cupos gratuitos de IA cambian | Dos proveedores con relevo y modo 100 % local sin resúmenes generativos. |
@@ -378,7 +383,7 @@ Cada fase termina con algo **usable en producción**.
 
 - Cuenta de Oracle Cloud y máquina ARM con Ubuntu, Docker, cortafuegos y actualizaciones automáticas.
 - PostgreSQL con `pgvector`, copias a R2 y prueba de restauración.
-- Cloudflare Tunnel (con dominio propio) y Uptime Kuma con alertas a Telegram.
+- Subdominio gratuito de DuckDNS, Caddy con HTTPS automático, puertos 80/443 abiertos (nada más) y Uptime Kuma con alertas a Telegram.
 - Repositorio: carpeta `engine/` con Docker Compose, migraciones y CI de imágenes ARM.
 
 **Listo cuando:** la máquina responde por HTTPS, la base de datos tiene copia y hay alertas de caída.
@@ -403,9 +408,9 @@ Cada fase termina con algo **usable en producción**.
 
 ### Fase 3 · Contraste e inteligencia (semana 3)
 
-- Modelos locales: traducción, FinBERT y *embeddings*.
+- Modelos locales: FinBERT (sentimiento) y *embeddings* (similitud). Sin traducción.
 - Agrupado en historias, estados *Rumor → Oficial*, cronología y reacción del mercado.
-- Puntuación de impacto y resúmenes en español para las historias top, con dos proveedores de IA.
+- Puntuación de impacto y resumen extractivo de cada historia.
 - Conjunto de evaluación y primera calibración.
 
 **Listo cuando:** precisión del agrupado ≥ 90 % y duplicados visibles < 2 %.
@@ -443,7 +448,7 @@ Cada fase termina con algo **usable en producción**.
 1. **Crear una cuenta de Oracle Cloud.**
    - Pide tarjeta para verificar identidad, pero no cobra si nos mantenemos en Always Free.
    - Recomiendo pasarla a *Pay As You Go* para evitar el reclamo por inactividad, siempre que estés de acuerdo.
-2. **Un dominio** (por ejemplo, `inversum.app` o `.es`, unos 10 €/año) gestionado en Cloudflare, gratis. Es lo único con coste, y también sirve para la web.
+2. **Una cuenta gratuita en DuckDNS** (se entra con Google o GitHub) y elegir el subdominio, por ejemplo `inversum`. El código que te da se guarda solo en el servidor. Sin dominio de pago.
 3. **Crear un bot de Telegram** con @BotFather (2 minutos). El token se guarda solo en el servidor, nunca en el código.
 4. **Un buzón de correo dedicado** para las alertas de la CNMV y otros boletines (fase 4).
 
