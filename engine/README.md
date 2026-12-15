@@ -2,7 +2,17 @@
 
 Servidor propio (Oracle Cloud Always Free) que vigila las fuentes de noticias sin parar, las guarda en PostgreSQL y se las sirve a la web de Vercel. El plan completo está en [`docs/plan-motor-noticias.md`](../docs/plan-motor-noticias.md).
 
-## Instalación (una sola vez, en el servidor)
+## Crear el servidor e instalar todo (Cloud Shell de Oracle)
+
+En la consola de Oracle, abre la **Cloud Shell** (icono `>_` arriba a la derecha) y pega:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/almilelire-gif/trade/claude/relaxed-feynman-1z95fj/engine/oci-create.sh | bash
+```
+
+Crea la red, la clave SSH y la máquina gratuita (ARM si hay hueco; si no, la AMD E2.1.Micro), e instala el motor. Al final indica los dos pasos que quedan: vincular Telegram y copiar las variables a Vercel.
+
+## Instalación manual (si ya tienes la máquina)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/almilelire-gif/trade/main/engine/install.sh | sudo bash
