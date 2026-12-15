@@ -37,6 +37,14 @@ apt-get install -y -qq docker.io docker-compose-v2 git openssl curl ca-certifica
 systemctl enable --now docker >/dev/null
 ok "Docker $(docker --version | awk '{print $3}' | tr -d ,) listo"
 
+# Máquinas pequeñas (p. ej. VM.Standard.E2.1.Micro, 1 GB): memoria de intercambio para que no se quede sin RAM.
+MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "$MEM_MB" -lt 3000 ] && ! swapon --show | grep -q .; then
+  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+  grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  ok "Memoria pequeña (${MEM_MB} MB): añadidos 2 GB de intercambio"
+fi
+
 say "2/7 · Cortafuegos de la máquina (puerto 443)"
 if iptables -C INPUT -p tcp --dport 443 -m state --state NEW -j ACCEPT 2>/dev/null; then
   ok "El puerto 443 ya estaba abierto"
