@@ -1,7 +1,8 @@
 import { json, error, rateLimited, readJson } from "@/lib/api";
 import { getFeed } from "@/services/feed/feedService";
 import { processItem } from "@/services/nlp/pipeline";
-import { getStore, USERNAME_RE } from "@/services/store";
+import { getStore } from "@/services/store";
+import { sessionUsername } from "@/lib/auth";
 import { invalidate } from "@/services/cache/memoryCache";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,10 @@ export async function GET() {
 /** Mensaje rápido de la comunidad (máx. 280 caracteres). */
 export async function POST(req: Request) {
   if (rateLimited(req, "community", 6)) return error("Demasiados mensajes, espera un minuto.", 429);
-  const body = await readJson<{ username?: string; text?: string }>(req);
-  const username = body?.username?.trim().toLowerCase() ?? "";
+  const username = await sessionUsername();
+  if (!username) return error("auth_required", 401);
+  const body = await readJson<{ text?: string }>(req);
   const text = body?.text?.trim() ?? "";
-  if (!USERNAME_RE.test(username)) return error("Usuario inválido (3-20 caracteres: a-z, 0-9, _)");
   if (text.length < 3 || text.length > 280) return error("El mensaje debe tener entre 3 y 280 caracteres");
   const item = processItem({
     id: `cm_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,

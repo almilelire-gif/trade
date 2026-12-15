@@ -17,7 +17,11 @@ import { StyleBadge } from "./TradeFeedCard";
 import { AssetLogo } from "@/components/ui/AssetLogo";
 import { SectionHeader } from "@/components/ui/PageHeader";
 
-export function TraderProfile({ username }: { username: string }) {
+/**
+ * Rendimiento de un inversor (cartera simulada). Con `embedded` se usa dentro de la
+ * pestaña "Trades" del perfil social y omite la cabecera.
+ */
+export function TraderProfile({ username, embedded = false }: { username: string; embedded?: boolean }) {
   const { data, isLoading, isError } = useTraderProfile(username);
   const { map } = useMarket();
   const { handle } = useUser();
@@ -34,6 +38,19 @@ export function TraderProfile({ username }: { username: string }) {
           ))}
         </div>
         <Skeleton className="h-64 w-full" />
+      </div>
+    );
+
+  if ((isError || !data) && embedded)
+    return (
+      <div className="panel">
+        <EmptyState icon={Plus} title={isMe ? `@${username}` : "—"} body={isMe ? "Publica tu primera operación simulada: el precio de entrada lo verifica la plataforma." : "Todavía no ha publicado operaciones."}>
+          {isMe && (
+            <button className="btn btn-primary mt-2" onClick={() => openNewTrade()}>
+              <Plus className="h-3.5 w-3.5" /> Publicar operación
+            </button>
+          )}
+        </EmptyState>
       </div>
     );
 
@@ -66,6 +83,7 @@ export function TraderProfile({ username }: { username: string }) {
 
   return (
     <div className="space-y-6">
+      {!embedded && (
       <section className="panel flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
         <Avatar name={trader.username} size={80} />
         <div className="min-w-0 flex-1">
@@ -101,6 +119,7 @@ export function TraderProfile({ username }: { username: string }) {
           <FollowButton username={trader.username} className="h-10 px-4 text-sm" />
         )}
       </section>
+      )}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {stats.map(([l, v, hint]) => (

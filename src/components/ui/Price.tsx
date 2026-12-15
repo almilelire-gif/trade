@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { formatPct, formatPrice } from "@/lib/format";
+import { useMoney } from "@/hooks/useMoney";
 
-export function FlashPrice({ value, decimals, className, prefix = "" }: { value: number; decimals?: number; className?: string; prefix?: string }) {
+/** Precio con destello. Con `symbol`, respeta la moneda de referencia elegida en Ajustes. */
+export function FlashPrice({ value, decimals, className, prefix = "", symbol }: { value: number; decimals?: number; className?: string; prefix?: string; symbol?: string }) {
+  const money = useMoney();
   const prev = useRef(value);
   const [flash, setFlash] = useState<{ dir: "up" | "down"; key: number } | null>(null);
   useEffect(() => {
@@ -19,7 +22,7 @@ export function FlashPrice({ value, decimals, className, prefix = "" }: { value:
       className={cn("num rounded-sm px-0.5 -mx-0.5", flash?.dir === "up" && "animate-flash-up", flash?.dir === "down" && "animate-flash-down", className)}
     >
       {prefix}
-      {formatPrice(value, decimals)}
+      {symbol ? money.fmt(value, symbol, decimals) : formatPrice(value, decimals)}
     </span>
   );
 }

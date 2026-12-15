@@ -1,5 +1,7 @@
-// Pulse Terminal · Modelo de datos
-// Proveedor: PostgreSQL (Neon / Supabase en capa gratuita).
+// Inversum · Modelo de datos
+// Proveedor: PostgreSQL (Supabase o Neon en capa gratuita).
+// Con el pooler de Supabase (puerto 6543) añade ?pgbouncer=true a DATABASE_URL y
+// define DIRECT_URL (puerto 5432) para que `npm run db:push` use la conexión directa.
 // Si DATABASE_URL no está definida la app funciona igual con un almacén en memoria
 // (ver src/services/store), así que el primer despliegue nunca falla.
 
@@ -44,12 +46,27 @@ model User {
   followersSeed Int           @default(0)
   createdAt     DateTime      @default(now())
 
-  trades     TradePost[]
-  positions  PortfolioPosition[]
-  following  Follow[]            @relation("follower")
-  followers  Follow[]            @relation("following")
-  alerts     Alert[]
-  comments   Comment[]
+  // Cuenta (null en perfiles de ejemplo, que no pueden iniciar sesión)
+  email        String?   @unique
+  passwordHash String?
+  avatarSeed   String?
+  settings     Json?
+  isDemo       Boolean   @default(false)
+  isOfficial   Boolean   @default(false)
+  lastSeenAt   DateTime?
+
+  trades        TradePost[]
+  positions     PortfolioPosition[]
+  following     Follow[]             @relation("follower")
+  followers     Follow[]             @relation("following")
+  alerts        Alert[]
+  comments      Comment[]
+  posts         Post[]
+  postLikes     PostLike[]
+  bookmarks     Bookmark[]
+  postComments  PostComment[]
+  conversations ConversationMember[]
+  messages      Message[]
 }
 
 model Asset {
@@ -184,4 +201,109 @@ model TradeLike {
 
   @@id([tradeId, username])
   @@index([tradeId])
+}
+
+// ─── Red social ──────────────────────────────────────────────────────────────
+
+/// Publicación. `attachment` guarda una tarjeta: noticia, operación o gráfico.
+/// Repost simple = body vacío + repostOfId. Cita = body + repostOfId.
+model Post {
+  id         String   @id @default(cuid())
+  authorId   String
+  body       String   @default("") @db.VarChar(500)
+  attachment Json?
+  repostOfId String?
+  createdAt  DateTime @default(now())
+
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  repostOf  Post?         @relation("reposts", fields: [repostOfId], references: [id], onDelete: SetNull)
+  reposts   Post[]        @relation("reposts")
+  likes     PostLike[]
+  bookmarks Bookmark[]
+  comments  PostComment[]
+
+  @@index([createdAt])
+  @@index([authorId, createdAt])
+  @@index([repostOfId])
+}
+
+model PostLike {
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+}
+
+model Bookmark {
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId, createdAt])
+}
+
+/// Comentario de una publicación. `parentId` permite hilos (respuestas).
+model PostComment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  parentId  String?
+  body      String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  post    Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  PostComment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies PostComment[] @relation("replies")
+
+  @@index([postId, createdAt])
+}
+
+// ─── Mensajes directos ───────────────────────────────────────────────────────
+
+model Conversation {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+
+  members  ConversationMember[]
+  messages Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationMember {
+  conversationId String
+  userId         String
+  lastReadAt     DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+/// Mensaje directo. `attachment` permite compartir noticia, operación, activo o publicación.
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String   @default("") @db.VarChar(1000)
+  attachment     Json?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }

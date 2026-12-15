@@ -6,11 +6,13 @@ import { Send } from "lucide-react";
 import type { Comment } from "@/lib/types";
 import { postJSON } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
+import { useSession } from "@/components/providers/Session";
 import { TimeAgo } from "@/components/ui/TimeAgo";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 export function CommentsThread({ tradeId }: { tradeId: string }) {
   const { handle } = useUser();
+  const { requireAuth } = useSession();
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,9 +22,10 @@ export function CommentsThread({ tradeId }: { tradeId: string }) {
   });
   const send = async () => {
     if (!text.trim()) return;
+    if (!requireAuth()) return;
     setBusy(true);
     try {
-      await postJSON(`/api/trades/${tradeId}/comments`, { username: handle, body: text });
+      await postJSON(`/api/trades/${tradeId}/comments`, { body: text });
       setText("");
       await qc.invalidateQueries({ queryKey: ["comments", tradeId] });
       await qc.invalidateQueries({ queryKey: ["trader"] });

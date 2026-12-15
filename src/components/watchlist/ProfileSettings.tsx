@@ -1,44 +1,42 @@
 "use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { UserCog } from "lucide-react";
-import { useUser } from "@/components/providers/UserState";
+import { useSession } from "@/components/providers/Session";
 import { Avatar } from "@/components/ui/Avatar";
 import { SectionHeader } from "@/components/ui/PageHeader";
 
+/** Resumen de la cuenta con accesos a perfil y ajustes (o a crear cuenta). */
 export function ProfileSettings() {
-  const { handle, setHandle, hydrated, following } = useUser();
-  const [value, setValue] = useState(handle);
-  useEffect(() => setValue(handle), [handle]);
-  const valid = /^[a-z0-9_]{3,20}$/.test(value);
+  const { me, t, openAuth } = useSession();
   return (
     <section className="panel">
-      <SectionHeader
-        icon={UserCog}
-        tone="slate"
-        title="Tu perfil"
-        subtitle="Así te verá la comunidad"
-        right={
-          hydrated && (
-            <Link href={`/trader/${handle}`} className="text-xs font-medium text-brand-text hover:underline">
-              Ver mi perfil →
-            </Link>
-          )
-        }
-      />
+      <SectionHeader title={t("nav.myProfile")} subtitle={me ? t("settings.signedInAs", { user: me.username }) : t("settings.anonymous")} />
       <div className="flex items-center gap-4 px-5 pb-5">
-        <Avatar name={value || "?"} size={48} />
-        <div className="min-w-0 flex-1">
+        {me ? (
+          <>
+            <Avatar name={me.username} size={48} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium text-strong">{me.displayName}</p>
+              <p className="num text-xs text-dim">
+                {me.followers} {t("common.followers")} · {me.following} {t("common.following")}
+              </p>
+            </div>
+            <Link href={`/trader/${me.username}`} className="btn h-9">
+              {t("nav.profile")}
+            </Link>
+            <Link href="/settings" className="btn btn-ghost h-9">
+              {t("nav.settings")}
+            </Link>
+          </>
+        ) : (
           <div className="flex gap-2">
-            <input value={value} onChange={(e) => setValue(e.target.value.toLowerCase())} className="input num" aria-label="Nombre de usuario" />
-            <button disabled={!valid || value === handle} onClick={() => setHandle(value)} className="btn h-10">
-              Guardar
+            <button className="btn btn-primary h-9" onClick={() => openAuth("signup")}>
+              {t("nav.signup")}
+            </button>
+            <button className="btn h-9" onClick={() => openAuth("login")}>
+              {t("nav.login")}
             </button>
           </div>
-          <p className="mt-2 text-xs text-dim">
-            De 3 a 20 letras, números o “_”. No hay contraseña: tu identidad se guarda en este navegador. Sigues a <span className="num">{following.length}</span> inversores.
-          </p>
-        </div>
+        )}
       </div>
     </section>
   );

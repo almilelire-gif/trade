@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Manrope } from "next/font/google";
+import { cookies } from "next/headers";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 
@@ -20,11 +21,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Idioma elegido por el usuario (cookie inv_lang): evita el parpadeo ES→EN al cargar.
+  const lang = (await cookies()).get("inv_lang")?.value === "en" ? "en" : "es";
   return (
-    <html lang="es" className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
+    <html lang={lang} className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
       <body className="min-h-dvh bg-canvas font-sans text-fg antialiased">
-        <AppProviders>{children}</AppProviders>
+        <AppProviders lang={lang}>{children}</AppProviders>
       </body>
     </html>
   );

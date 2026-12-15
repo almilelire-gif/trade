@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TraderProfile } from "@/components/social/TraderProfile";
+import { ProfilePage } from "@/components/network/Profile";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params;
@@ -8,5 +8,5 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 
 export default async function TraderPage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
-  return <TraderProfile username={decodeURIComponent(username).toLowerCase()} />;
+  return <ProfilePage username={decodeURIComponent(username).toLowerCase()} />;
 }

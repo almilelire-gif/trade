@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMarket, useNewsCounts } from "@/hooks/queries";
 import type { SectorId } from "@/lib/types";
 import { SectionHeader } from "@/components/ui/PageHeader";
+import { useT } from "@/components/providers/Session";
 import { HeatmapControls } from "./HeatmapControls";
 import { TreemapCanvas } from "./TreemapCanvas";
 import { COLOR_HINT, type Category, type ColorMetric, type SizeMetric } from "./heatmapConfig";
@@ -12,6 +13,7 @@ import { COLOR_HINT, type Category, type ColorMetric, type SizeMetric } from "./
 export function HeatmapPanel({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
   const { quotes, isLoading } = useMarket();
   const news = useNewsCounts();
+  const t = useT();
   const [category, setCategory] = useState<Category>("all");
   const [color, setColor] = useState<ColorMetric>("1d");
   const [size, setSize] = useState<SizeMetric>("mcap");
@@ -23,7 +25,7 @@ export function HeatmapPanel({ compact = false, className = "" }: { compact?: bo
   return (
     <section className={`panel flex min-h-0 flex-col ${className}`}>
       <SectionHeader
-        title="Mapa de mercado"
+        title={t("heat.title")}
         subtitle={`${sizeHint} · ${COLOR_HINT[color]}`}
         right={
           compact ? (

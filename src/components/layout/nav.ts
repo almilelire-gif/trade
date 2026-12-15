@@ -1,21 +1,27 @@
-import { Heart, LayoutGrid, LayoutDashboard, Newspaper, Users, type LucideIcon } from "lucide-react";
+import { Heart, Home, LayoutGrid, MessagesSquare, Newspaper, Users, type LucideIcon } from "lucide-react";
 import type { ChipTone } from "@/components/ui/IconChip";
+import type { TKey } from "@/lib/i18n";
 
 export interface NavItem {
   href: string;
-  label: string;
-  title: string;
-  subtitle: string;
+  /** Clave de traducción del nombre en la navegación. */
+  key: TKey;
+  /** Clave del subtítulo (buscador de comandos). */
+  hint: TKey;
   icon: LucideIcon;
   tone: ChipTone;
+  /** Dónde aparece: barra superior (desktop) y/o barra inferior (móvil). */
+  top?: boolean;
+  mobile?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { href: "/", label: "Resumen", title: "Resumen del mercado", subtitle: "Lo importante del mercado en un vistazo", icon: LayoutDashboard, tone: "blue" },
-  { href: "/heatmap", label: "Mercado", title: "Mapa de mercado", subtitle: "Tamaño = importancia en el mercado · Color = subida o bajada", icon: LayoutGrid, tone: "emerald" },
-  { href: "/feed", label: "Noticias", title: "Noticias en vivo", subtitle: "Titulares y conversación social, clasificados automáticamente", icon: Newspaper, tone: "orange" },
-  { href: "/social", label: "Inversores", title: "Operaciones de la comunidad", subtitle: "Ideas publicadas con precio de entrada verificado · Carteras simuladas", icon: Users, tone: "violet" },
-  { href: "/watchlist", label: "Favoritos", title: "Mis favoritos", subtitle: "Tus activos, tus alertas de precio y tu cartera simulada", icon: Heart, tone: "pink" },
+  { href: "/", key: "nav.home", hint: "page.homeSubtitle", icon: Home, tone: "blue", top: true, mobile: true },
+  { href: "/heatmap", key: "nav.market", hint: "page.marketSubtitle", icon: LayoutGrid, tone: "emerald", top: true, mobile: true },
+  { href: "/feed", key: "nav.news", hint: "page.newsSubtitle", icon: Newspaper, tone: "orange", top: true, mobile: true },
+  { href: "/social", key: "nav.investors", hint: "page.investorsSubtitle", icon: Users, tone: "violet", top: true },
+  { href: "/messages", key: "nav.messages", hint: "dm.selectBody", icon: MessagesSquare, tone: "blue", mobile: true },
+  { href: "/watchlist", key: "nav.watchlist", hint: "page.watchlistSubtitle", icon: Heart, tone: "pink", top: true },
 ];
 
 export function isActive(pathname: string, href: string) {

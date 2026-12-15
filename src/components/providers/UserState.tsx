@@ -1,8 +1,9 @@
 "use client";
-// Estado personal persistido en localStorage: identidad (handle), watchlist,
-// alertas, seguidos y cartera virtual (paper trading). Funciona sin backend.
+// Estado personal persistido en localStorage: watchlist, alertas y cartera virtual
+// (paper trading). La identidad y los seguidos vienen de la sesión (servidor).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { TradeSide } from "@/lib/types";
+import { useSession } from "./Session";
 
 export type AlertKind = "UP_PCT" | "DOWN_PCT" | "HIGH_IMPACT_NEWS";
 
@@ -28,10 +29,8 @@ export interface PaperPosition {
 }
 
 interface Persisted {
-  handle: string;
   watchlist: string[];
   alerts: AlertRule[];
-  following: string[];
   paper: PaperPosition[];
   sound: boolean;
   fired: Record<string, number>;
@@ -40,10 +39,8 @@ interface Persisted {
 
 const KEY = "pulse:user:v1";
 const DEFAULTS: Persisted = {
-  handle: "",
   watchlist: ["NVDA", "BTC", "AAPL", "ETH", "TSLA", "GOLD"],
   alerts: [],
-  following: ["vega_quant", "satoshi_swing", "lucia_value"],
   paper: [],
   sound: false,
   fired: {},
@@ -52,7 +49,9 @@ const DEFAULTS: Persisted = {
 
 interface Ctx extends Persisted {
   hydrated: boolean;
-  setHandle(h: string): void;
+  /** Usuario con sesión iniciada ("" si no hay sesión). */
+  handle: string;
+  following: string[];
   toggleWatch(symbol: string): void;
   isWatched(symbol: string): boolean;
   addAlert(a: Omit<AlertRule, "id" | "createdAt" | "active">): void;
@@ -73,6 +72,7 @@ const UserCtx = createContext<Ctx | null>(null);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function UserStateProvider({ children }: { children: React.ReactNode }) {
+  const session = useSession();
   const [s, setS] = useState<Persisted>(DEFAULTS);
   const [hydrated, setHydrated] = useState(false);
 
@@ -84,7 +84,6 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* almacenamiento corrupto: se usan valores por defecto */
     }
-    if (!loaded.handle) loaded = { ...loaded, handle: `trader_${Math.floor(1000 + Math.random() * 9000)}` };
     setS(loaded);
     setHydrated(true);
   }, []);
@@ -104,7 +103,8 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ...s,
       hydrated,
-      setHandle: (h) => update((p) => ({ ...p, handle: h })),
+      handle: session.me?.username ?? "",
+      following: session.me?.followingList ?? [],
       toggleWatch: (sym) =>
         update((p) => ({ ...p, watchlist: p.watchlist.includes(sym) ? p.watchlist.filter((x) => x !== sym) : [...p.watchlist, sym] })),
       isWatched: (sym) => s.watchlist.includes(sym),
@@ -117,9 +117,10 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
           const fired = Object.fromEntries(Object.entries(p.fired).filter(([, t]) => t > cutoff));
           return { ...p, fired: { ...fired, [key]: Date.now() } };
         }),
-      toggleFollow: (u) =>
-        update((p) => ({ ...p, following: p.following.includes(u) ? p.following.filter((x) => x !== u) : [...p.following, u] })),
-      isFollowing: (u) => s.following.includes(u),
+      toggleFollow: (u) => {
+        if (session.requireAuth()) void session.follow(u, !session.isFollowing(u)).catch(() => undefined);
+      },
+      isFollowing: (u) => session.isFollowing(u),
       openPaper: (pos) => update((p) => ({ ...p, paper: [{ ...pos, id: uid(), openedAt: new Date().toISOString() }, ...p.paper] })),
       closePaper: (id, exitPrice) =>
         update((p) => ({ ...p, paper: p.paper.map((x) => (x.id === id ? { ...x, closedAt: new Date().toISOString(), exitPrice } : x)) })),
@@ -128,7 +129,7 @@ export function UserStateProvider({ children }: { children: React.ReactNode }) {
         update((p) => ({ ...p, liked: liked ? Array.from(new Set([id, ...p.liked])).slice(0, 500) : p.liked.filter((x) => x !== id) })),
       isLiked: (id) => s.liked.includes(id),
     }),
-    [s, hydrated, update],
+    [s, hydrated, update, session],
   );
 
   return <UserCtx.Provider value={value}>{children}</UserCtx.Provider>;

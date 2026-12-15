@@ -36,6 +36,7 @@ export async function fetchEngineNews(limit = 300): Promise<FeedItem[]> {
   });
   if (!res.ok) throw new Error(`motor HTTP ${res.status}`);
   const data = (await res.json()) as EngineNewsResponse;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return data.items.map(({ tier: _tier, ...it }) => ({ ...it, quality: "live" as const }));
 }
 

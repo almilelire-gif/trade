@@ -4,6 +4,8 @@ import type { AssetQuote, Comment, FeedItem, TradePost, Trader } from "@/lib/typ
 import { ASSET_MAP } from "@/lib/assets";
 import { simPriceAt } from "../providers/mockLiveProvider";
 import { generateSeed } from "../social/seedData";
+import { generateNetworkSeed } from "../social/networkSeed";
+import { MemoryNetwork } from "./memoryNetwork";
 import type { DataStore, NewTrade, TradeFilter } from "./types";
 import { defaultTrader } from "./types";
 
@@ -17,7 +19,10 @@ interface MemState {
 
 export class MemoryStore implements DataStore {
   readonly mode = "memory" as const;
-  private constructor(private s: MemState) {}
+  readonly net: MemoryNetwork;
+  private constructor(private s: MemState) {
+    this.net = new MemoryNetwork(s.traders);
+  }
 
   static create(quotes: Record<string, AssetQuote>): MemoryStore {
     const now = Date.now();
@@ -27,13 +32,16 @@ export class MemoryStore implements DataStore {
       if (def) anchors[sym] = q.price / simPriceAt(def, now);
     }
     const seed = generateSeed(now, anchors);
-    return new MemoryStore({
+    const store = new MemoryStore({
       traders: new Map(seed.traders.map((t) => [t.username, t])),
       trades: seed.trades,
       comments: seed.comments,
       community: [],
       likes: new Map(),
     });
+    const priceAt = (symbol: string, t: number) => (ASSET_MAP[symbol] ? simPriceAt(ASSET_MAP[symbol], t) * (anchors[symbol] ?? 1) : null);
+    store.net.load(generateNetworkSeed(now, seed.trades, [], priceAt));
+    return store;
   }
 
   async listTraders() {

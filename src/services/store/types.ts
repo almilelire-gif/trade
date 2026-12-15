@@ -1,4 +1,5 @@
 import type { AssetQuote, Comment, FeedItem, TradePost, TradeStatus, Trader } from "@/lib/types";
+import type { NetworkStore } from "./networkTypes";
 
 export interface TradeFilter {
   username?: string;
@@ -12,6 +13,8 @@ export type NewTrade = Pick<TradePost, "username" | "symbol" | "side" | "entryPr
 
 export interface DataStore {
   readonly mode: "memory" | "postgres";
+  /** Red social: cuentas, publicaciones, interacciones y mensajes directos. */
+  readonly net: NetworkStore;
   listTraders(): Promise<Trader[]>;
   getTrader(username: string): Promise<Trader | null>;
   ensureTrader(username: string): Promise<Trader>;

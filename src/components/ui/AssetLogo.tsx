@@ -66,7 +66,6 @@ function AssetLogoInner({ symbol, name, size = 28, className, shape, onColor = f
     if (!img || !img.complete) return;
     if (img.naturalWidth === 0) fail(src);
     else setLoaded(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   return (

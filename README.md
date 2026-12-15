@@ -1,7 +1,11 @@
 # Inversum · Mercados en un vistazo
 
-Web de inteligencia de mercado y seguimiento social para inversores y traders, **100 % viable con infraestructura y datos gratuitos**. El diseño es minimalista y habla en lenguaje claro: cada bloque responde a *quién* (logo y nombre), *qué* (precio y variación, o titular) y *por qué importa* (una sola etiqueta: «Subiendo fuerte», «Noticia clave», «Muy comentado»…). El detalle avanzado está en la ficha lateral o tras «Ver más detalles».
+Red social financiera y terminal de mercado para inversores y traders, **100 % viable con infraestructura y datos gratuitos**. El diseño es minimalista y habla en lenguaje claro: cada bloque responde a *quién* (logo y nombre), *qué* (precio y variación, o titular) y *por qué importa* (una sola etiqueta: «Subiendo fuerte», «Noticia clave», «Muy comentado»…). El detalle avanzado está en la ficha lateral o tras «Ver más detalles».
 
+- **Red social (Inicio)**: feed *Para ti / Siguiendo* al estilo X/LinkedIn. Publicaciones de hasta 500 caracteres con `$TICKER` enlazados y adjuntos enriquecidos (tarjeta de noticia, de trade o de gráfico). Me gusta, comentarios en hilo, repost y cita, guardar, compartir por mensaje y seguir.
+- **Cuentas**: registro, inicio de sesión (email o @usuario) y **modo demo** en un clic. Contraseñas con scrypt y sesión en cookie httpOnly firmada. Perfil con avatar, nombre, @usuario, bio y estilo inversor; seguidores/seguidos y pestañas *Publicaciones · Trades · Guardados · Gráficos y favoritos*.
+- **Mensajes directos**: lista de conversaciones con búsqueda, chat con lectura/no leídos (insignia en la barra), y envío de noticias, trades, gráficos, publicaciones o tickers como tarjetas. Las cuentas nuevas reciben chats de bienvenida.
+- **Ajustes**: idioma ES/EN (traducciones reales, elegible al registrarse o después), cuenta y perfil, privacidad (perfil privado, quién puede escribirte), moneda $/€, sensibilidad del feed de noticias, alertas, y comportamiento en vivo (tiempo real / normal / manual).
 - **Resumen — «¿Qué está pasando ahora?»**: tres tarjetas (lo que más sube y por qué, la noticia clave y el último movimiento de quien sigues), el mapa de mercado junto a «Última hora», y los trades de la comunidad.
 - **Mapa de mercado**: treemap proporcional (`d3-hierarchy`) con logo, ticker y variación en cada casilla. Selectores *Categoría* (Todo, Acciones, Cripto, Tecnología, Finanzas…) y *Ver por* (cambio hoy, semana o mes, popularidad, actividad). Un clic en un sector lo amplía.
 - **Noticias en vivo**: RSS de varias fuentes, Reddit, puentes sociales de X (Nitter/RSSHub) y mensajes de la comunidad. Todo pasa por un pipeline NLP (tickers, sentimiento, impacto y deduplicación). Cada noticia lleva el icono real de su fuente y una sola insignia: Clave, Positivo, Negativo o Neutral. Pestañas *Todo · Importante · Mis favoritos*, pausa y contador «X nuevas actualizaciones».
@@ -57,16 +61,27 @@ npm run dev          # http://localhost:3000
 
 Sin ninguna variable de entorno la app funciona en **modo resiliente**: almacén en memoria sembrado con 10 traders y unas 250 operaciones, precios reales donde haya red y simulados donde no.
 
-### Con PostgreSQL (opcional)
+### Con PostgreSQL (recomendado para la red social)
 
 ```bash
-# 1. Crea una BD gratuita en https://neon.tech o https://supabase.com y copia su URL
-# 2. En .env.local:  DATABASE_URL="postgresql://...?...sslmode=require"
-npx prisma db push   # crea las tablas
-npm run db:seed      # opcional: la app se auto-siembra si detecta la BD vacía
+# 1. Crea un proyecto gratuito en https://supabase.com (o https://neon.tech)
+# 2. En .env.local:
+#      DATABASE_URL="postgresql://...:6543/postgres?pgbouncer=true"   # Transaction pooler
+#      DIRECT_URL="postgresql://...:5432/postgres"                    # Session pooler / directa
+#      AUTH_SECRET="$(openssl rand -hex 32)"
+npm run db:push      # crea/actualiza las tablas (nunca acepta pérdida de datos)
+npm run dev          # se auto-siembra si detecta la BD vacía (perfiles, publicaciones, chats)
 ```
 
-> **Supabase:** para `prisma db push` usa la cadena *Session pooler* (puerto 5432). En Vercel puedes usar la de *Transaction pooler* (puerto 6543) añadiendo `?pgbouncer=true`.
+### Probar la red social
+
+1. Abre `http://localhost:3000` y pulsa **Probar en modo demo** (o *Crear cuenta*).
+2. Publica algo con `$NVDA`, adjunta una noticia o un gráfico, y da Me gusta / comenta / repostea.
+3. **Mensajes** (icono de la barra): la cuenta demo trae 2 chats sin leer con tarjetas de trade y gráfico.
+4. **Ajustes**: cambia a *English* y a €; la interfaz y los precios se actualizan al momento.
+5. Abre un perfil (clic en un avatar) → Seguir → pestaña *Siguiendo* del Inicio.
+
+Sin `DATABASE_URL` todo funciona igual, pero en memoria (se pierde al reiniciar).
 
 Si `DATABASE_URL` existe pero la BD no responde, o faltan las tablas, la app **no falla con un 500**. Pasa a memoria y lo indica en `/api/health` (`degradedReason`).
 
@@ -78,8 +93,10 @@ Si `DATABASE_URL` existe pero la BD no responde, o faltan las tablas, la app **n
 2. Entra en **https://vercel.com/new** → *Import Git Repository* → elige este repo. Vercel detecta Next.js automáticamente (`vercel.json` ya fija `npm install` y `npm run build`).
 3. Pulsa **Deploy**. El primer despliegue funciona **sin variables de entorno**: modo memoria + fuentes públicas.
 4. (Recomendado) En **Settings → Environment Variables** añade:
-   - `CRON_SECRET`: un valor aleatorio (`openssl rand -hex 32`). Vercel Cron lo envía solo como `Authorization: Bearer …`.
-   - `DATABASE_URL`: tu Postgres de Neon/Supabase. Ejecuta una vez `npx prisma db push` desde tu máquina contra esa URL.
+   - `DATABASE_URL`: Supabase *Transaction pooler* (puerto 6543) con `?pgbouncer=true`.
+   - `DIRECT_URL`: Supabase *Session pooler* (puerto 5432). El build (`vercel-build`) la usa para crear o actualizar las tablas solo.
+   - `AUTH_SECRET`: un valor aleatorio (`openssl rand -hex 32`) para firmar las sesiones.
+   - `CRON_SECRET`: un valor aleatorio. Vercel Cron lo envía solo como `Authorization: Bearer …`.
    - `FINNHUB_API_KEY`: opcional, para acciones en tiempo real.
 5. **Redeploy** (Deployments → ⋯ → Redeploy) para aplicar las variables.
 6. A partir de aquí, **cada `git push` a `main` despliega solo**, y cada push a otra rama crea un *Preview Deployment*.
@@ -94,7 +111,10 @@ Ver [`.env.example`](./.env.example). Todas son opcionales:
 
 | Variable | Para qué |
 |---|---|
-| `DATABASE_URL` | PostgreSQL. Sin ella se usa memoria (los datos sociales nuevos se pierden al reciclar la instancia). |
+| `DATABASE_URL` | PostgreSQL. Sin ella se usa memoria (cuentas, publicaciones y mensajes se pierden al reciclar la instancia). |
+| `DIRECT_URL` | Conexión directa para sincronizar el esquema (`npm run db:push` y el build de Vercel). |
+| `AUTH_SECRET` | Firma las cookies de sesión. Imprescindible en producción. |
+| `SKIP_DB_PUSH` | `1` desactiva la sincronización automática del esquema en el build. |
 | `CRON_SECRET` | Protege `/api/ingest`. |
 | `FINNHUB_API_KEY` | Cotizaciones en tiempo real de acciones de EE. UU. |
 | `ALPHA_VANTAGE_API_KEY` | Respaldo puntual en la ficha de un activo. |
@@ -117,12 +137,16 @@ src/
       feed/              # GET feed normalizado · POST mensaje de comunidad
       trades/            # GET/POST trades · /[id]/close · /[id]/comments · /leaderboard · /traders/[username]
       ingest/            # Cron/worker: refresca fuentes y persiste en BD
+      auth/ me/          # registro, login, demo, logout, sesión · PATCH perfil y ajustes
+      posts/ users/      # publicaciones (like, guardar, repost, comentarios) · perfiles y seguir
+      messages/          # conversaciones y mensajes directos
       health/            # estado de BD y proveedores
-    (dashboard)/         # Centro de Mando, /heatmap, /feed, /social, /trader/[username], /watchlist
+    (dashboard)/         # Inicio (red social), /heatmap, /feed, /social, /trader/[username], /post/[id], /messages, /settings, /watchlist
   components/
     layout/              # TopBar, Sidebar, TickerTape, LiveStatus, CommandPalette (⌘K)
     heatmap/             # TreemapCanvas, HeatmapControls, AssetTooltip, SectorStats
     feed/                # LiveFeedStream, FeedCard, FeedFilters, TopMovers, CommunityComposer, RadarSidebar
+    network/             # PostCard, Composer, SocialFeed, Profile, Messages, SettingsView, AuthModal, ShareModal
     social/              # TraderLeaderboard, TradeFeedCard, NewTradeModal, EquityCurve, PortfolioChart, TradeHistory…
     asset-drawer/        # Panel lateral de detalle de activo
     watchlist/           # WatchlistPanel, AlertsManager, AlertsEngine, PaperPortfolio
@@ -146,7 +170,8 @@ prisma/schema.prisma · prisma/seed.ts
 
 ## Limitaciones conocidas del MVP
 
-- **Autenticación:** la identidad es un *handle* guardado en el navegador (sin contraseña). Watchlist, alertas, seguidos y cartera virtual viven en `localStorage`. El siguiente paso natural es Auth.js o Supabase Auth, y los modelos `Follow`, `Alert` y `PortfolioPosition` ya están en el esquema.
+- **Cuentas:** autenticación propia (scrypt + cookie firmada), sin recuperación de contraseña por email todavía. Watchlist, alertas y cartera virtual siguen en `localStorage`.
+- **Traducción:** la interfaz principal está en ES/EN. Algunos textos de componentes antiguos (controles del mapa, partes de la ficha de activo) siguen solo en español, y las noticias se muestran en su idioma original.
 - **Yahoo y Reddit** no son APIs oficiales y pueden limitar las peticiones desde IPs de centros de datos. El circuit breaker y las etiquetas de procedencia lo gestionan sin romper la UI.
 - **Precios de referencia del simulador:** son aproximados y solo se usan cuando no hay datos reales (siempre marcados como `SIMULADO`).
 

@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { useFeed, useMarket } from "@/hooks/queries";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/providers/Session";
 import type { ProviderStatus } from "@/lib/types";
 
 export function LiveStatus() {
   const market = useMarket();
   const feed = useFeed();
   const now = useNow();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -25,7 +27,6 @@ export function LiveStatus() {
   const state: "live" | "stale" | "down" | "loading" =
     market.isError && !market.data ? "down" : age == null ? "loading" : age < 30 ? "live" : age < 120 ? "stale" : "down";
   const dot = { live: "bg-bull", stale: "bg-warn", down: "bg-bear", loading: "bg-dim" }[state];
-  const label = { live: "En vivo", stale: "Con retraso", down: "Sin conexión", loading: "Conectando" }[state];
 
   return (
     <div ref={ref} className="relative">
@@ -33,7 +34,7 @@ export function LiveStatus() {
         <span className="relative flex h-2 w-2">
           <span className={cn("relative inline-flex h-2 w-2 rounded-full", dot)} />
         </span>
-        <span className="hidden md:inline">{label === "En vivo" ? "En directo" : label}</span>
+        <span className="hidden md:inline">{t(`live.${state}`)}</span>
       </button>
       {open && (
         <div className="absolute right-0 top-10 z-50 w-80 animate-fade-in rounded-md border border-line-strong bg-elevated p-4 shadow-xl shadow-black/40">

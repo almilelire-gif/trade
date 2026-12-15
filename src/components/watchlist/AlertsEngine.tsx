@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { useFeed, useMarket } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
+import { useSession } from "@/components/providers/Session";
 import { useToast } from "@/components/providers/Toaster";
 import { useUI } from "@/components/providers/UIState";
 import { formatPct } from "@/lib/format";
@@ -33,6 +34,7 @@ export function AlertsEngine() {
   const { map } = useMarket();
   const { data: feed } = useFeed();
   const { alerts, fired, markFired, sound, hydrated } = useUser();
+  const newsAlerts = useSession().settings.newsAlerts;
   const { toast } = useToast();
   const { openAsset } = useUI();
   const firedRef = useRef(fired);
@@ -54,7 +56,7 @@ export function AlertsEngine() {
           if (sound) beep();
         }
       }
-      if (a.kind === "HIGH_IMPACT_NEWS" && feed) {
+      if (a.kind === "HIGH_IMPACT_NEWS" && feed && newsAlerts) {
         const item = feed.items.find((i) => i.impact === "high" && i.tickers.includes(a.symbol) && i.publishedAt > a.createdAt);
         const key = item ? `${a.id}:${item.id}` : "";
         if (item && !firedRef.current[key]) {
@@ -65,7 +67,7 @@ export function AlertsEngine() {
         }
       }
     }
-  }, [map, feed, alerts, hydrated, sound, markFired, toast, openAsset]);
+  }, [map, feed, alerts, hydrated, sound, markFired, toast, openAsset, newsAlerts]);
 
   return null;
 }

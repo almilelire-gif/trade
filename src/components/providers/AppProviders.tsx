@@ -4,8 +4,10 @@ import { useState } from "react";
 import { UIStateProvider } from "./UIState";
 import { UserStateProvider } from "./UserState";
 import { ToastProvider } from "./Toaster";
+import { SessionProvider } from "./Session";
+import type { Lang } from "@/lib/social";
 
-export function AppProviders({ children }: { children: React.ReactNode }) {
+export function AppProviders({ children, lang }: { children: React.ReactNode; lang: Lang }) {
   const [client] = useState(
     () =>
       new QueryClient({
@@ -21,11 +23,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <UserStateProvider>
-        <UIStateProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </UIStateProvider>
-      </UserStateProvider>
+      <SessionProvider initialLang={lang}>
+        <UserStateProvider>
+          <UIStateProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </UIStateProvider>
+        </UserStateProvider>
+      </SessionProvider>
     </QueryClientProvider>
   );
 }

@@ -40,7 +40,7 @@ export function TradeHistory({ trades, quotes, owner }: { trades: TradeView[]; q
 
   const close = async (t: TradeView) => {
     try {
-      await postJSON(`/api/trades/${t.id}/close`, { username: handle });
+      await postJSON(`/api/trades/${t.id}/close`, {});
       await Promise.all(["trader", "trades", "leaderboard"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
       toast({ tone: "success", title: `Operación cerrada: ${t.symbol}`, body: "El precio de salida lo fija la plataforma." });
     } catch (e) {

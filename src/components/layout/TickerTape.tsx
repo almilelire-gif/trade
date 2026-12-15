@@ -28,7 +28,7 @@ export function TickerTape() {
               title={`${q.name} · ver detalle`}
             >
               <span className="font-medium text-muted">{q.name}</span>
-              <FlashPrice value={q.price} decimals={q.decimals} className="text-fg" />
+              <FlashPrice value={q.price} decimals={q.decimals} symbol={q.symbol} className="text-fg" />
               <Change value={q.change1d} className="text-[12px]" />
             </button>
           );

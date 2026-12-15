@@ -4,6 +4,7 @@ import type { AssetQuote, Comment, FeedItem, FeedTag, TradePost, Trader } from "
 import { ASSET_MAP } from "@/lib/assets";
 import type { DataStore, NewTrade, TradeFilter } from "./types";
 import { defaultTrader } from "./types";
+import { PrismaNetwork } from "./prismaNetwork";
 
 function toTrader(u: DbUser & { _count?: { followers: number } }): Trader {
   return {
@@ -41,8 +42,11 @@ const tradeInclude = { user: { select: { username: true } }, _count: { select: {
 
 export class PrismaStore implements DataStore {
   readonly mode = "postgres" as const;
+  readonly net: PrismaNetwork;
   private likesReady: Promise<boolean> | null = null;
-  constructor(private db: PrismaClient) {}
+  constructor(private db: PrismaClient) {
+    this.net = new PrismaNetwork(db);
+  }
 
   /** Crea la tabla de "Me gusta" si la base se inicializó antes del rediseño. */
   private ensureLikes() {

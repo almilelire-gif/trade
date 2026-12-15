@@ -12,6 +12,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { NAV } from "./nav";
+import { useT } from "@/components/providers/Session";
 
 interface Item {
   id: string;
@@ -27,6 +28,7 @@ interface Item {
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, openAsset } = useUI();
   const router = useRouter();
+  const tr = useT();
   const { map } = useMarket();
   const { data: traders } = useLeaderboard();
   const [q, setQ] = useState("");
@@ -76,18 +78,18 @@ export function CommandPalette() {
           close();
         },
       }));
-    const nav: Item[] = NAV.filter((n) => !term || n.label.toLowerCase().includes(term)).map((n) => ({
+    const nav: Item[] = [...NAV, { href: "/settings", key: "nav.settings" as const, hint: "settings.subtitle" as const }].filter((n) => !term || tr(n.key).toLowerCase().includes(term)).map((n) => ({
       id: `n-${n.href}`,
       group: "Ir a",
-      label: n.label,
-      hint: n.subtitle,
+      label: tr(n.key),
+      hint: tr(n.hint),
       run: () => {
         router.push(n.href);
         close();
       },
     }));
     return [...assets, ...people, ...nav];
-  }, [q, traders, openAsset, router, setCommandOpen]);
+  }, [q, traders, openAsset, router, setCommandOpen, tr]);
 
   useEffect(() => setIdx(0), [q]);
   useEffect(() => {

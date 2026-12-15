@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck } from "lucide-react";
 import { useUI } from "@/components/providers/UIState";
 import { useUser } from "@/components/providers/UserState";
+import { useSession } from "@/components/providers/Session";
 import { useToast } from "@/components/providers/Toaster";
 import { postJSON, useMarket } from "@/hooks/queries";
 import { ASSETS } from "@/lib/assets";
@@ -19,7 +20,9 @@ import { cn } from "@/lib/utils";
 
 export function NewTradeModal() {
   const { newTrade, closeNewTrade } = useUI();
-  const { handle, openPaper } = useUser();
+  const { openPaper } = useUser();
+  const { me, requireAuth, t } = useSession();
+  const handle = me?.username ?? "";
   const { map } = useMarket();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -30,6 +33,12 @@ export function NewTradeModal() {
   const [thesis, setThesis] = useState("");
   const [mirror, setMirror] = useState(true);
   const [busy, setBusy] = useState(false);
+
+  // Publicar exige sesión: si no la hay se abre el acceso y se cierra este diálogo.
+  useEffect(() => {
+    if (newTrade && !requireAuth()) closeNewTrade();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newTrade]);
 
   useEffect(() => {
     if (newTrade) {
@@ -45,13 +54,13 @@ export function NewTradeModal() {
   const submit = async () => {
     setBusy(true);
     try {
-      const { trade } = await postJSON<{ trade: TradePost }>("/api/trades", { username: handle, symbol, side, allocationPct: alloc, thesis, horizon });
+      const { trade } = await postJSON<{ trade: TradePost }>("/api/trades", { symbol, side, allocationPct: alloc, thesis, horizon });
       if (mirror) openPaper({ symbol, side, entryPrice: trade.entryPrice, notional: Math.round(alloc * 100), copiedFrom: handle });
-      await Promise.all(["trades", "leaderboard", "trader", "asset"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      await Promise.all(["trades", "leaderboard", "trader", "asset", "posts", "profile"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
       toast({ tone: "success", title: `Trade publicado: ${side === "BUY" ? "compra" : "venta"} de ${symbol}`, body: `Precio de entrada verificado: ${trade.entryPrice.toFixed(2)}.` });
       closeNewTrade();
     } catch (e) {
-      toast({ tone: "error", title: "No se pudo publicar", body: (e as Error).message });
+      toast({ tone: "error", title: t.err(e) });
     } finally {
       setBusy(false);
     }
@@ -88,7 +97,7 @@ export function NewTradeModal() {
               Precio de entrada · {QUALITY_HUMAN[q.quality].label.toLowerCase()}
             </span>
             <span className="flex items-center gap-2">
-              <FlashPrice value={q.price} decimals={q.decimals} className="font-semibold" />
+              <FlashPrice value={q.price} decimals={q.decimals} symbol={symbol} className="font-semibold" />
               <Change value={q.change1d} digits={1} className="text-xs" />
             </span>
           </div>

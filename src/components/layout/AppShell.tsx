@@ -8,6 +8,9 @@ import { CommandPalette } from "./CommandPalette";
 import { AssetDrawer } from "@/components/asset-drawer/AssetDrawer";
 import { NewTradeModal } from "@/components/social/NewTradeModal";
 import { AlertsEngine } from "@/components/watchlist/AlertsEngine";
+import { AuthModal } from "@/components/network/AuthModal";
+import { ComposerModal } from "@/components/network/Composer";
+import { ShareModal } from "@/components/network/ShareModal";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { drawerSymbol } = useUI();
@@ -27,6 +30,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AssetDrawer />
       <CommandPalette />
       <NewTradeModal />
+      <ComposerModal />
+      <ShareModal />
+      <AuthModal />
       <AlertsEngine />
     </>
   );

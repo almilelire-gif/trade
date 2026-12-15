@@ -79,7 +79,7 @@ export function WatchlistPanel({ compact = false, className }: { compact?: boole
                   {!compact && <Tag tone={status.tone} className="hidden sm:inline-flex">{status.label}</Tag>}
                   {!compact && <Sparkline data={q.spark} width={72} height={24} className="hidden md:block" />}
                   <span className="w-24 text-right">
-                    <FlashPrice value={q.price} decimals={q.decimals} className="block text-sm text-fg" />
+                    <FlashPrice value={q.price} decimals={q.decimals} symbol={q.symbol} className="block text-sm text-fg" />
                     <Change value={q.change1d} digits={1} className="text-xs font-medium" />
                   </span>
                   <button

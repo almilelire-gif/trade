@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Pause, Play, Search, Inbox } from "lucide-react";
 import { useFeed, useMarket } from "@/hooks/queries";
 import { useUser } from "@/components/providers/UserState";
+import { useSession } from "@/components/providers/Session";
 import type { FeedItem } from "@/lib/types";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -45,7 +46,13 @@ export function LiveFeedStream({
   const [frozen, setFrozen] = useState<FeedItem[] | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const all = useMemo(() => applyFeedFilter(data?.items ?? [], filter, watchlist, search), [data, filter, watchlist, search]);
+  // Ajustes → Sensibilidad del filtro: oculta noticias de bajo impacto si el usuario lo pide.
+  const { settings } = useSession();
+  const sens = settings.feedSensitivity;
+  const all = useMemo(
+    () => applyFeedFilter(data?.items ?? [], filter, watchlist, search).filter((i) => sens === "all" || (sens === "medium" ? i.impact !== "low" : i.impact === "high")),
+    [data, filter, watchlist, search, sens],
+  );
 
   // Congela la lista visible si el usuario pausa o está leyendo más abajo.
   useEffect(() => {

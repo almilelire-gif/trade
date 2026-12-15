@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { AssetQuote, FeedResponse, MarketSnapshot, TradeView, TraderSummary } from "@/lib/types";
 import { ensureLiveStream, getLiveState, getServerLiveState, subscribeLive } from "@/lib/liveTicks";
 import { registerRemoteLogo } from "@/lib/logos";
+import { useLiveInterval } from "./network";
 
 async function getJSON<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -27,10 +28,11 @@ export function useLiveState() {
  * del WebSocket de Binance (Web Worker) para cripto.
  */
 export function useMarket() {
+  const interval = useLiveInterval(15_000, 60_000);
   const q = useQuery({
     queryKey: ["market"],
     queryFn: () => getJSON<MarketSnapshot>("/api/market"),
-    refetchInterval: 15_000,
+    refetchInterval: interval,
   });
   const live = useLiveState();
   useEffect(() => {
@@ -65,10 +67,11 @@ export function useMarket() {
 }
 
 export function useFeed() {
+  const interval = useLiveInterval(15_000, 60_000);
   return useQuery({
     queryKey: ["feed"],
     queryFn: () => getJSON<FeedResponse>("/api/feed"),
-    refetchInterval: 20_000,
+    refetchInterval: interval,
   });
 }
 

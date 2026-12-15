@@ -3,7 +3,9 @@
 // celda del mapa, pill de ticker o resultado de búsqueda (cross-filtering).
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ChevronDown, Heart, Plus, Wallet, X } from "lucide-react";
+import { Bell, ChevronDown, Heart, LineChart, Plus, Send, Wallet, X } from "lucide-react";
+import { useSession } from "@/components/providers/Session";
+import { PostList } from "@/components/network/SocialFeed";
 import { useUI } from "@/components/providers/UIState";
 import { useUser } from "@/components/providers/UserState";
 import { useToast } from "@/components/providers/Toaster";
@@ -40,7 +42,8 @@ function whyItMoves(q: AssetQuote, items: FeedItem[]): { text: string; catalyst?
 }
 
 export function AssetDrawer() {
-  const { drawerSymbol, closeAsset, openNewTrade } = useUI();
+  const { drawerSymbol, closeAsset, openNewTrade, openComposer, openShare } = useUI();
+  const { t, requireAuth } = useSession();
   const { map } = useMarket();
   const { data: feed } = useFeed();
   const detail = useAssetDetail(drawerSymbol);
@@ -102,7 +105,7 @@ export function AssetDrawer() {
               <div className="space-y-4 px-5 pb-5">
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <FlashPrice value={q.price} decimals={q.decimals} className="text-3xl font-semibold text-strong" />
+                    <FlashPrice value={q.price} decimals={q.decimals} symbol={q.symbol} className="text-3xl font-semibold text-strong" />
                     <div className="mt-1 flex items-center gap-2">
                       <Change value={q.change1d} arrow className="text-sm font-medium" />
                       <span className="text-xs text-dim">hoy</span>
@@ -182,6 +185,12 @@ export function AssetDrawer() {
                 >
                   <Wallet className="h-4 w-4" /> Simular compra
                 </button>
+                <button className="btn h-10" onClick={() => requireAuth() && openComposer({ attachment: { kind: "chart", symbol: drawerSymbol, price: q.price, change1d: q.change1d, range } })}>
+                  <LineChart className="h-4 w-4" /> {t("asset.postChart")}
+                </button>
+                <button className="btn h-10" onClick={() => requireAuth() && openShare({ kind: "ticker", symbol: drawerSymbol })}>
+                  <Send className="h-4 w-4" /> {t("asset.share")}
+                </button>
                 <div className="col-span-2 mt-1 flex flex-wrap items-center gap-1.5">
                   <Bell className="h-4 w-4 text-dim" />
                   <span className="text-xs text-dim">Avísame si:</span>
@@ -233,6 +242,11 @@ export function AssetDrawer() {
                     </p>
                   )}
                 </div>
+              </section>
+
+              <section className="border-t border-line pt-2">
+                <p className="panel-title px-5 pt-3">{t("asset.conversation", { symbol: `$${drawerSymbol}` })}</p>
+                <PostList feed="symbol" symbol={drawerSymbol} limit={5} empty={<p className="px-5 py-4 text-sm text-dim">{t("asset.noConversation")}</p>} />
               </section>
 
               <section className="border-t border-line pt-2">

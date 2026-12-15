@@ -2,7 +2,8 @@
 // Tarjeta social de una operación publicada: quién, qué y por qué.
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Heart, MessageCircle } from "lucide-react";
+import { Heart, MessageCircle, Send } from "lucide-react";
+import { useSession } from "@/components/providers/Session";
 import type { AssetQuote, TradeView } from "@/lib/types";
 import { useUser } from "@/components/providers/UserState";
 import { useToast } from "@/components/providers/Toaster";
@@ -50,22 +51,23 @@ export function useTraderReturns() {
 }
 
 function useLike(t: TradeView) {
-  const { handle, hydrated, isLiked, setLiked } = useUser();
+  const { hydrated, isLiked, setLiked } = useUser();
+  const { requireAuth, t: tr } = useSession();
   const { toast } = useToast();
   const liked = hydrated && isLiked(t.id);
   const [delta, setDelta] = useState(0);
   const toggle = async () => {
-    if (!handle) return;
+    if (!requireAuth()) return;
     const next = !liked;
     setLiked(t.id, next);
     setDelta((d) => d + (next ? 1 : -1));
     try {
-      const r = await postJSON<{ likeCount: number }>(`/api/trades/${t.id}/like`, { username: handle, like: next });
+      const r = await postJSON<{ likeCount: number }>(`/api/trades/${t.id}/like`, { like: next });
       setDelta(r.likeCount - t.likeCount);
     } catch (err) {
       setLiked(t.id, !next);
       setDelta((d) => d - (next ? 1 : -1));
-      toast({ tone: "error", title: "No se pudo guardar", body: err instanceof Error ? err.message : undefined });
+      toast({ tone: "error", title: tr.err(err) });
     }
   };
   return { liked, count: Math.max(0, t.likeCount + delta), toggle };
@@ -73,8 +75,9 @@ function useLike(t: TradeView) {
 
 export function TradeFeedCard({ t, quotes, showTrader = true, traderReturn }: { t: TradeView; quotes: Record<string, AssetQuote>; showTrader?: boolean; traderReturn?: number }) {
   const copy = useCopyTrade();
-  const { openAsset } = useUI();
+  const { openAsset, openShare } = useUI();
   const like = useLike(t);
+  const { requireAuth } = useSession();
   const live = quotes[t.symbol];
   const current = live?.price ?? t.currentPrice;
   const closed = t.status === "CLOSED";
@@ -147,6 +150,13 @@ export function TradeFeedCard({ t, quotes, showTrader = true, traderReturn }: { 
         <Link href={`/trader/${t.username}#${t.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-muted transition-colors hover:bg-hover hover:text-strong" title="Comentarios">
           <MessageCircle className="h-4 w-4" strokeWidth={1.8} /> <span className="num">{t.commentCount}</span>
         </Link>
+        <button
+          onClick={() => requireAuth() && openShare({ kind: "trade", tradeId: t.id })}
+          className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-muted transition-colors hover:bg-hover hover:text-strong"
+          title="Enviar por mensaje"
+        >
+          <Send className="h-4 w-4" strokeWidth={1.8} />
+        </button>
         <span className="ml-auto flex items-center gap-1.5">
           {showTrader && (
             <Link href={`/trader/${t.username}`} className="btn btn-ghost h-8 px-2.5">

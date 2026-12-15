@@ -2,7 +2,8 @@ import { json, error, rateLimited, readJson } from "@/lib/api";
 import { ASSET_MAP } from "@/lib/assets";
 import type { TradeHorizon, TradeSide, TradeStatus } from "@/lib/types";
 import { getQuote } from "@/services/market/marketService";
-import { getStore, USERNAME_RE } from "@/services/store";
+import { getStore } from "@/services/store";
+import { currentMe } from "@/services/social/networkService";
 import { invalidateSocial, listTradeViews } from "@/services/social/socialService";
 
 export const dynamic = "force-dynamic";
@@ -25,26 +26,29 @@ export async function GET(req: Request) {
 }
 
 interface Body {
-  username?: string;
   symbol?: string;
   side?: TradeSide;
   allocationPct?: number;
   thesis?: string;
   horizon?: TradeHorizon;
+  /** Texto opcional para la publicación que acompaña a la operación. */
+  comment?: string;
 }
 
 /**
  * Publica una operación. El precio de entrada lo fija el SERVIDOR con el precio
  * de mercado actual (paper trading verificado): el usuario no puede inventarlo.
+ * Requiere sesión. Además crea una publicación en el feed con la tarjeta de la operación.
  */
 export async function POST(req: Request) {
   if (rateLimited(req, "trade", 8)) return error("Demasiadas operaciones, espera un minuto.", 429);
+  const me = await currentMe();
+  if (!me) return error("auth_required", 401);
   const b = await readJson<Body>(req);
   if (!b) return error("JSON inválido");
-  const username = b.username?.trim().toLowerCase() ?? "";
+  const username = me.username;
   const symbol = b.symbol?.toUpperCase() ?? "";
   const thesis = (b.thesis ?? "").trim();
-  if (!USERNAME_RE.test(username)) return error("Usuario inválido (3-20 caracteres: a-z, 0-9, _)");
   if (!ASSET_MAP[symbol]) return error("Activo no soportado");
   if (b.side !== "BUY" && b.side !== "SELL") return error("Lado inválido");
   if (!["INTRADAY", "SWING", "LONG_TERM"].includes(b.horizon ?? "")) return error("Horizonte inválido");
@@ -64,6 +68,8 @@ export async function POST(req: Request) {
     thesis,
     horizon: b.horizon as TradeHorizon,
   });
+  const comment = (b.comment ?? "").trim().slice(0, 500);
+  const post = await store.net.createPost({ author: username, body: comment, attachment: { kind: "trade", tradeId: trade.id } }).catch(() => null);
   invalidateSocial();
-  return json({ trade, priceQuality: quote.quality }, { status: 201 });
+  return json({ trade, postId: post?.id ?? null, priceQuality: quote.quality }, { status: 201 });
 }

@@ -3,12 +3,14 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useUser } from "@/components/providers/UserState";
+import { useSession } from "@/components/providers/Session";
 import { useToast } from "@/components/providers/Toaster";
 import { postJSON } from "@/hooks/queries";
 import { Avatar } from "@/components/ui/Avatar";
 
 export function CommunityComposer() {
   const { handle } = useUser();
+  const { requireAuth } = useSession();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
@@ -16,9 +18,10 @@ export function CommunityComposer() {
 
   const submit = async () => {
     if (text.trim().length < 3) return;
+    if (!requireAuth()) return;
     setBusy(true);
     try {
-      await postJSON("/api/feed", { username: handle, text });
+      await postJSON("/api/feed", { text });
       setText("");
       await qc.invalidateQueries({ queryKey: ["feed"] });
       toast({ tone: "success", title: "Publicado", body: "Tu mensaje ya es visible para la comunidad." });

@@ -36,3 +36,11 @@ export async function readJson<T>(req: Request): Promise<T | null> {
     return null;
   }
 }
+
+/** Convierte errores de la red social (código + estado) en respuestas JSON; el resto, en 500. */
+export function apiError(err: unknown) {
+  const e = err as { message?: string; status?: number; name?: string };
+  if (err instanceof Error && typeof e.status === "number") return error(err.message, e.status);
+  console.error("[api]", err);
+  return error("server_error", 500);
+}

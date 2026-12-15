@@ -6,7 +6,7 @@ import { getPrisma, hasDatabaseUrl } from "@/lib/db";
 import { getQuotesMap } from "../market/marketService";
 import { MemoryStore } from "./memoryStore";
 import { PrismaStore } from "./prismaStore";
-import { seedDatabase } from "./seedDatabase";
+import { seedDatabase, seedNetwork } from "./seedDatabase";
 import type { DataStore } from "./types";
 
 export type { DataStore } from "./types";
@@ -39,11 +39,13 @@ async function resolve(): Promise<DataStore> {
     if (!db) throw new Error("Prisma no disponible");
     const users = await db.user.count();
     if (users === 0) await seedDatabase(db, await getQuotesMap());
+    // Comprueba que existen las tablas de la red social (npm run db:push) y siémbralas si están vacías.
+    if ((await db.post.count()) === 0) await seedNetwork(db, await getQuotesMap());
     st.degradedReason = undefined;
     return new PrismaStore(db);
   } catch (err) {
     const msg = err instanceof Error ? err.message.split("\n").slice(-1)[0] : String(err);
-    st.degradedReason = `Base de datos no disponible (${msg}). Usando memoria. ¿Ejecutaste "npx prisma db push"?`;
+    st.degradedReason = `Base de datos no disponible (${msg}). Usando memoria. ¿Ejecutaste "npm run db:push"?`;
     console.warn("[store]", st.degradedReason);
     return memory();
   }
