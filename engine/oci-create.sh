@@ -18,6 +18,8 @@ NAME=inversum-engine
 BRANCH="${BRANCH:-claude/relaxed-feynman-1z95fj}"
 ROUNDS="${ROUNDS:-8}"          # rondas de intentos ARM antes de pasar a la máquina AMD
 ARM_ONLY="${ARM_ONLY:-0}"      # 1 = no usar la máquina AMD, seguir intentando ARM
+PERSIST="${PERSIST:-0}"        # 1 = reintentar sin parar (ARM y AMD alternando) hasta MAX_HOURS
+MAX_HOURS="${MAX_HOURS:-8}"
 KEY="$HOME/.ssh/inversum_rsa"
 
 say()  { printf '\n\033[1;36m▸ %s\033[0m\n' "$*"; }
@@ -117,8 +119,27 @@ else
   }
   ARM_IMG=$(image_for VM.Standard.A1.Flex)
   [ -n "$ARM_IMG" ] || warn "No se encontró la imagen Ubuntu 24.04 para ARM."
+  if [ "$PERSIST" = "1" ]; then
+    MICRO_IMG=$(image_for VM.Standard.E2.1.Micro)
+    DEADLINE=$(( $(date +%s) + MAX_HOURS * 3600 ))
+    n=1
+    echo "  Modo persistente: se reintenta cada ~2-3 minutos durante un máximo de $MAX_HOURS h. Deja la pestaña abierta."
+    while [ -z "$ID" ] && [ "$(date +%s)" -lt "$DEADLINE" ]; do
+      for AD in $ADS; do
+        printf '  [%s] Intento %s · ARM 1 OCPU / 6 GB … ' "$(date +%H:%M)" "$n"
+        if [ -n "$ARM_IMG" ] && attempt "$AD" VM.Standard.A1.Flex '{"ocpus":1,"memoryInGBs":6}' "$ARM_IMG" 100; then SHAPE_USED="ARM 1 OCPU / 6 GB"; break 2; fi
+        sleep 60
+        if [ "$ARM_ONLY" != "1" ] && [ -n "$MICRO_IMG" ]; then
+          printf '  [%s] Intento %s · AMD E2.1.Micro … ' "$(date +%H:%M)" "$n"
+          if attempt "$AD" VM.Standard.E2.1.Micro "" "$MICRO_IMG" ""; then SHAPE_USED="AMD E2.1.Micro"; break 2; fi
+          sleep 60
+        fi
+      done
+      n=$((n + 1))
+    done
+  fi
   round=1
-  while [ -z "$ID" ] && [ -n "$ARM_IMG" ]; do
+  while [ -z "$ID" ] && [ -n "$ARM_IMG" ] && [ "$PERSIST" != "1" ]; do
     for cfg in '{"ocpus":2,"memoryInGBs":12}' '{"ocpus":1,"memoryInGBs":6}'; do
       for AD in $ADS; do
         printf '  Ronda %s/%s · ARM %s · %s … ' "$round" "$ROUNDS" "$(echo "$cfg" | jq -r '"\(.ocpus) OCPU / \(.memoryInGBs) GB"')" "${AD##*:}"
@@ -128,7 +149,7 @@ else
     if [ "$ARM_ONLY" != "1" ] && [ "$round" -ge "$ROUNDS" ]; then break; fi
     round=$((round + 1))
   done
-  if [ -z "$ID" ]; then
+  if [ -z "$ID" ] && [ "$PERSIST" != "1" ]; then
     warn "Sin hueco en ARM. Se crea la máquina AMD gratuita (1 GB de memoria; suficiente para empezar)."
     MICRO_IMG=$(image_for VM.Standard.E2.1.Micro)
     [ -n "$MICRO_IMG" ] || die "No se encontró la imagen Ubuntu 24.04 para la máquina AMD."
