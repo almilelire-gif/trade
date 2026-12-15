@@ -3,6 +3,10 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/almilelire-gif/trade/main/engine/install.sh | sudo bash
 #
+# Modo sin preguntas (para automatizarlo, p. ej. desde un asistente):
+#   ... | sudo env NONINTERACTIVE=1 HIDE_SECRETS=1 SEC_CONTACT=email@ejemplo.com bash
+#   El bot de Telegram se vincula después con: sudo bash /opt/inversum/engine/telegram-setup.sh
+#
 # Se puede volver a ejecutar sin problema: conserva la configuración (.env) y los certificados.
 set -euo pipefail
 
@@ -19,7 +23,12 @@ ask()  { local __v; read -r -p "  $1 " __v </dev/tty; printf '%s' "$__v"; }
 ask_secret() { local __v; read -r -s -p "  $1 " __v </dev/tty; echo >&2; printf '%s' "$__v"; }
 
 [ "$(id -u)" -eq 0 ] || die "Ejecuta el instalador con sudo."
-[ -r /dev/tty ] || die "Hace falta una terminal interactiva."
+NONINTERACTIVE="${NONINTERACTIVE:-0}"
+HIDE_SECRETS="${HIDE_SECRETS:-0}"
+if [ "$NONINTERACTIVE" != "1" ] && ! { : </dev/tty; } 2>/dev/null; then
+  NONINTERACTIVE=1
+  warn "Sin terminal interactiva: se instala sin preguntas (Telegram se vincula después con telegram-setup.sh)."
+fi
 
 say "1/7 · Paquetes del sistema"
 export DEBIAN_FRONTEND=noninteractive
@@ -61,13 +70,17 @@ else
   POSTGRES_PASSWORD=$(openssl rand -hex 24)
   ENGINE_TOKEN=$(openssl rand -hex 32)
 
-  echo "  La SEC (regulador de EE. UU.) exige que quien lee sus registros se identifique con un email."
-  echo "  Solo se envía a sec.gov, en la cabecera de cada consulta."
-  SEC_CONTACT=$(ask "Email de contacto para la SEC:")
-  [ -n "$SEC_CONTACT" ] || warn "Sin email: las fuentes de la SEC pueden rechazar las consultas."
+  SEC_CONTACT="${SEC_CONTACT:-}"
+  if [ -z "$SEC_CONTACT" ] && [ "$NONINTERACTIVE" != "1" ]; then
+    echo "  La SEC (regulador de EE. UU.) exige que quien lee sus registros se identifique con un email."
+    echo "  Solo se envía a sec.gov, en la cabecera de cada consulta."
+    SEC_CONTACT=$(ask "Email de contacto para la SEC:")
+  fi
+  [ -n "$SEC_CONTACT" ] || warn "Sin email: las fuentes de la SEC pueden rechazar las consultas (se puede añadir después en $ENV_FILE)."
 
   TELEGRAM_BOT_TOKEN=""
   TELEGRAM_CHAT_ID=""
+  if [ "$NONINTERACTIVE" != "1" ]; then
   echo
   echo "  Pega el token de tu bot de Telegram (el que te dio @BotFather). No se verá al escribir."
   echo "  Déjalo vacío para instalar sin avisos por Telegram."
@@ -88,8 +101,9 @@ else
         [ -n "$TELEGRAM_CHAT_ID" ] && break
         sleep 5
       done
-      if [ -n "$TELEGRAM_CHAT_ID" ]; then ok "Chat vinculado"; else warn "No llegó ningún mensaje. Se instala sin avisos; vuelve a ejecutar el instalador para vincularlo."; TELEGRAM_BOT_TOKEN=""; fi
+      if [ -n "$TELEGRAM_CHAT_ID" ]; then ok "Chat vinculado"; else warn "No llegó ningún mensaje. Se instala sin avisos; vincúlalo después con telegram-setup.sh."; TELEGRAM_BOT_TOKEN=""; fi
     fi
+  fi
   fi
 
   umask 077
@@ -165,6 +179,12 @@ umask 077
 umask 022
 
 printf '\n\033[1;32m══════════ Instalación completada ══════════\033[0m\n\n'
+if [ "$HIDE_SECRETS" = "1" ]; then
+  echo "Las 3 variables para Vercel (ENGINE_URL, ENGINE_TOKEN, ENGINE_CA) están en $VERCEL_FILE."
+  echo "Para verlas, en una sesión SSH propia: sudo cat $VERCEL_FILE"
+  [ -n "${TELEGRAM_CHAT_ID:-}" ] || echo "Para vincular Telegram, en una sesión SSH propia: sudo bash $ENGINE/telegram-setup.sh"
+  exit 0
+fi
 echo "Añade estas 3 variables en Vercel → tu proyecto → Settings → Environment Variables"
 echo "(no las pegues en ningún chat; puedes volver a verlas con: sudo cat $VERCEL_FILE)"
 echo
