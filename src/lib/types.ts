@@ -105,6 +105,8 @@ export interface FeedItem {
   impact: Impact;
   author?: string;
   publishedAt: string; // ISO
+  /** Cuándo lo detectó el motor de noticias (si viene de él). */
+  detectedAt?: string;
   quality: "live" | "demo";
 }
 

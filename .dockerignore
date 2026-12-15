@@ -1,0 +1,7 @@
+node_modules
+engine/node_modules
+.next
+.git
+engine/.env
+engine/certs
+engine/backups

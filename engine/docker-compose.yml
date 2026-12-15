@@ -1,0 +1,74 @@
+# Inversum · motor de noticias. En el servidor: cd /opt/inversum/engine && docker compose up -d --build
+name: inversum
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: inversum
+      POSTGRES_DB: inversum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Solo accesible desde la propia máquina.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inversum -d inversum"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  engine:
+    build:
+      context: ..
+      dockerfile: engine/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Red del anfitrión: escucha directamente en el puerto 443 de la máquina.
+    network_mode: host
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://inversum:${POSTGRES_PASSWORD}@127.0.0.1:5432/inversum
+      ENGINE_PORT: "443"
+      TLS_CERT: /certs/engine.crt
+      TLS_KEY: /certs/engine.key
+    volumes:
+      - ./certs:/certs:ro
+    logging: *logging
+
+  # Copia de seguridad diaria (se conservan 7 días) en engine/backups.
+  backup:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/inversum-$$(date -u +%Y%m%d-%H%M).sql.gz
+          pg_dump -h postgres -U inversum inversum | gzip > "$$f" && echo "copia: $$f"
+          find /backups -name 'inversum-*.sql.gz' -mtime +7 -delete
+          sleep 86400
+        done
+    logging: *logging
+
+volumes:
+  pgdata:

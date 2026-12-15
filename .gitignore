@@ -34,3 +34,9 @@ coverage/
 
 # vercel
 .vercel
+
+# Motor de noticias (servidor)
+engine/node_modules
+engine/.env
+engine/certs
+engine/backups

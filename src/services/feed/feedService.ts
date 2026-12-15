@@ -6,6 +6,7 @@ import { cached } from "../cache/memoryCache";
 import { configuredFeeds, fetchRssSource } from "../providers/rssNewsProvider";
 import { fetchReddit, subreddits } from "../providers/redditSocialProvider";
 import { generateDemoNews } from "../providers/demoNewsProvider";
+import { engineConfigured, fetchEngineNews } from "../providers/engineProvider";
 import { processItem, type RawItem } from "../nlp/pipeline";
 import { dedupe } from "../nlp/deduplicator";
 import { getStore } from "../store";
@@ -24,8 +25,25 @@ interface Job {
   run: () => Promise<RawItem[]>;
 }
 
+/** Mínimo de noticias recientes para dar por bueno el motor; si trae menos, se completa con RSS directo. */
+const MIN_ENGINE_ITEMS = 20;
+
 async function buildFeed(): Promise<FeedResponse> {
-  const jobs: Job[] = isDemoMode()
+  // 1) Motor de noticias 24/7, si está configurado.
+  let engineItems: FeedItem[] = [];
+  const engineSources: ProviderStatus[] = [];
+  if (!isDemoMode() && engineConfigured()) {
+    try {
+      engineItems = await fetchEngineNews();
+      engineSources.push({ id: "engine", label: "Motor de noticias 24/7", ok: true, count: engineItems.length, quality: "live" });
+    } catch (err) {
+      engineSources.push({ id: "engine", label: "Motor de noticias 24/7", ok: false, count: 0, quality: "live", message: String((err as Error).message ?? err) });
+    }
+  }
+  const useEngine = engineItems.length >= MIN_ENGINE_ITEMS;
+
+  // 2) Modo directo (lectura de RSS desde Vercel): sin motor o como respaldo si el motor falla.
+  const jobs: Job[] = isDemoMode() || useEngine
     ? []
     : [
         ...configuredFeeds().map((s) => ({ id: s.id, label: s.label, run: () => fetchRssSource(s) })),
@@ -33,7 +51,7 @@ async function buildFeed(): Promise<FeedResponse> {
       ];
 
   const settled = await Promise.allSettled(jobs.map((j) => budget(j.run())));
-  const sources: ProviderStatus[] = [];
+  const sources: ProviderStatus[] = [...engineSources];
   const raw: RawItem[] = [];
   settled.forEach((r, i) => {
     const job = jobs[i];
@@ -46,8 +64,7 @@ async function buildFeed(): Promise<FeedResponse> {
   });
 
   const now = Date.now();
-  let live = raw
-    .map(processItem)
+  let live = [...engineItems, ...raw.map(processItem)]
     .filter((x): x is FeedItem => !!x && now - new Date(x.publishedAt).getTime() < MAX_AGE_MS);
   // Orden ascendente para que la deduplicación conserve la primera publicación.
   live.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
@@ -74,7 +91,8 @@ async function buildFeed(): Promise<FeedResponse> {
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
     .slice(0, 300);
 
-  if (live.length) persistFeed(live).catch(() => undefined);
+  // Con el motor activo, el histórico ya lo guarda él.
+  if (live.length && !useEngine) persistFeed(live).catch(() => undefined);
   return { items, generatedAt: new Date(now).toISOString(), sources };
 }
 
