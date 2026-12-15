@@ -99,12 +99,21 @@ else
       | jq -r '[.data[] | select(."display-name" | test("Minimal") | not)][0].id // empty'
   }
   launch() { # $1=AD $2=shape $3=shape-config(opcional) $4=imagen $5=disco
-    local args=(compute instance launch --compartment-id "$C" --availability-domain "$1" --shape "$2" --image-id "$4"
+    local args=(compute instance launch --no-retry --compartment-id "$C" --availability-domain "$1" --shape "$2" --image-id "$4"
       --subnet-id "$SUB" --assign-public-ip true --display-name "$NAME" --ssh-authorized-keys-file "$KEY.pub"
       --wait-for-state RUNNING --max-wait-seconds 900 --query 'data.id' --raw-output)
     [ -n "$3" ] && args+=(--shape-config "$3")
     [ -n "$5" ] && args+=(--boot-volume-size-in-gbs "$5")
     oci "${args[@]}" 2>/tmp/inversum-launch.err
+  }
+  # Un intento, con pausa para no superar el límite de peticiones de Oracle (TooManyRequests).
+  # Devuelve: 0 creada · 1 sin hueco · 2 límite de peticiones · 3 otro error
+  attempt() {
+    ID=$(launch "$@")
+    if [ -n "$ID" ]; then echo "creada"; return 0; fi
+    if grep -qi "TooManyRequests\|\"status\": 429" /tmp/inversum-launch.err; then echo "Oracle pide esperar"; sleep 90; return 2; fi
+    if grep -qi "capacity" /tmp/inversum-launch.err; then echo "sin hueco"; sleep 30; return 1; fi
+    echo "error"; grep -E '"(code|message)"' /tmp/inversum-launch.err | sed 's/^ */    /'; sleep 30; return 3
   }
   ARM_IMG=$(image_for VM.Standard.A1.Flex)
   [ -n "$ARM_IMG" ] || warn "No se encontró la imagen Ubuntu 24.04 para ARM."
@@ -112,27 +121,22 @@ else
   while [ -z "$ID" ] && [ -n "$ARM_IMG" ]; do
     for cfg in '{"ocpus":2,"memoryInGBs":12}' '{"ocpus":1,"memoryInGBs":6}'; do
       for AD in $ADS; do
-        printf '  Ronda %s · ARM %s · %s … ' "$round" "$(echo "$cfg" | jq -r '"\(.ocpus) OCPU / \(.memoryInGBs) GB"')" "${AD##*:}"
-        ID=$(launch "$AD" VM.Standard.A1.Flex "$cfg" "$ARM_IMG" 100)
-        if [ -n "$ID" ]; then echo "creada"; SHAPE_USED="ARM $cfg"; break 2; fi
-        if grep -qi "capacity" /tmp/inversum-launch.err; then echo "sin hueco"
-        else echo "error"; sed -n '1,12p' /tmp/inversum-launch.err | sed 's/^/    /'; fi
+        printf '  Ronda %s/%s · ARM %s · %s … ' "$round" "$ROUNDS" "$(echo "$cfg" | jq -r '"\(.ocpus) OCPU / \(.memoryInGBs) GB"')" "${AD##*:}"
+        if attempt "$AD" VM.Standard.A1.Flex "$cfg" "$ARM_IMG" 100; then SHAPE_USED="ARM $cfg"; break 3; fi
       done
     done
-    [ -n "$ID" ] && break
     if [ "$ARM_ONLY" != "1" ] && [ "$round" -ge "$ROUNDS" ]; then break; fi
     round=$((round + 1))
-    echo "  Esperando 60 s antes de la siguiente ronda…"; sleep 60
   done
   if [ -z "$ID" ]; then
     warn "Sin hueco en ARM. Se crea la máquina AMD gratuita (1 GB de memoria; suficiente para empezar)."
     MICRO_IMG=$(image_for VM.Standard.E2.1.Micro)
     [ -n "$MICRO_IMG" ] || die "No se encontró la imagen Ubuntu 24.04 para la máquina AMD."
-    for AD in $ADS; do
-      printf '  AMD E2.1.Micro · %s … ' "${AD##*:}"
-      ID=$(launch "$AD" VM.Standard.E2.1.Micro "" "$MICRO_IMG" "")
-      if [ -n "$ID" ]; then echo "creada"; SHAPE_USED="AMD E2.1.Micro"; break; fi
-      echo "no disponible"; sed -n '1,8p' /tmp/inversum-launch.err | sed 's/^/    /'
+    for n in 1 2 3 4 5 6; do
+      for AD in $ADS; do
+        printf '  Intento %s · AMD E2.1.Micro · %s … ' "$n" "${AD##*:}"
+        if attempt "$AD" VM.Standard.E2.1.Micro "" "$MICRO_IMG" ""; then SHAPE_USED="AMD E2.1.Micro"; break 2; fi
+      done
     done
   fi
   [ -n "$ID" ] || die "No se pudo crear ninguna máquina ahora mismo. Vuelve a ejecutar el script más tarde."
