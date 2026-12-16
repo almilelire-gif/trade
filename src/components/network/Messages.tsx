@@ -20,6 +20,7 @@ import { SkeletonRows } from "@/components/ui/Skeleton";
 import { TimeAgo } from "@/components/ui/TimeAgo";
 import { LOCALE } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { ColumnHeader, FeedColumns } from "@/components/layout/Columns";
 import { ChartCard, NewsCard, PostEmbed, TickerCard, TradeCard, UserBadges } from "./Cards";
 import { Popover } from "./PostCard";
 import { RichText } from "./RichText";
@@ -53,13 +54,13 @@ function ConversationList({ list, active, onOpen }: { list: ConversationView[]; 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 shrink-0 items-center justify-between px-4">
-        <h1 className="text-lg font-semibold text-strong">{t("dm.title")}</h1>
+        <h1 className="text-[19px] font-bold text-strong">{t("dm.title")}</h1>
         <button className="btn btn-ghost h-9 w-9 px-0" title={t("dm.new")} aria-label={t("dm.new")} onClick={() => inputRef.current?.focus()}>
           <PenSquare className="h-4 w-4" />
         </button>
       </div>
       <div className="px-3 pb-2">
-        <div className="flex items-center gap-2 rounded-md border border-line-strong bg-canvas px-3">
+        <div className="flex items-center gap-2 rounded-full border border-line-strong bg-canvas px-4">
           <Search className="h-4 w-4 text-dim" />
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("dm.searchUsers")} className="h-9 flex-1 bg-transparent text-sm outline-none placeholder:text-dim" />
         </div>
@@ -276,25 +277,31 @@ export function MessagesView() {
   const convs = useConversations();
   const open = (id: string | null) => router.replace(id ? `/messages?c=${id}` : "/messages", { scroll: false });
 
-  if (!ready) return <SkeletonRows rows={6} className="panel p-5" />;
+  if (!ready)
+    return (
+      <FeedColumns>
+        <SkeletonRows rows={6} className="p-5" />
+      </FeedColumns>
+    );
   if (!me)
     return (
-      <div className="panel">
+      <FeedColumns>
+        <ColumnHeader title={t("dm.title")} />
         <EmptyState icon={MessagesSquare} title={t("dm.title")} body={t("dm.loginBody")}>
           <div className="mt-2 flex gap-2">
-            <button className="btn btn-primary" onClick={() => openAuth("login")}>
+            <button className="btn btn-primary rounded-full px-5" onClick={() => openAuth("login")}>
               {t("nav.login")}
             </button>
-            <button className="btn" onClick={() => void demo().catch(() => undefined)}>
+            <button className="btn rounded-full px-5" onClick={() => void demo().catch(() => undefined)}>
               {t("auth.demo")}
             </button>
           </div>
         </EmptyState>
-      </div>
+      </FeedColumns>
     );
 
   return (
-    <div className="panel grid h-[calc(100dvh-170px)] min-h-[480px] grid-cols-1 overflow-hidden md:grid-cols-[340px_minmax(0,1fr)] lg:h-[calc(100dvh-150px)]">
+    <div className="app-viewport mx-auto grid min-h-[420px] max-w-[1080px] grid-cols-1 overflow-hidden border-line md:grid-cols-[360px_minmax(0,1fr)] sm:border-x">
       <div className={cn("min-h-0 border-line md:border-r", active && "hidden md:block")}>
         {convs.isLoading ? <SkeletonRows rows={6} className="p-4" /> : <ConversationList list={convs.data?.conversations ?? []} active={active} onOpen={open} />}
       </div>

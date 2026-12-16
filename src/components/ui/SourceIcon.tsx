@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
 
 const failed = new Set<string>();
+// Favicons que ya cargaron: al volver a montarse se muestran al instante (sin parpadeo).
+const loadedOnce = new Set<string>();
 
 function domainOf(item: Pick<FeedItem, "url" | "source">) {
   try {
@@ -24,13 +26,14 @@ export function sourceName(item: Pick<FeedItem, "source">) {
 }
 
 export function SourceIcon({ item, size = 20, className }: { item: Pick<FeedItem, "url" | "source" | "sourceType" | "author">; size?: number; className?: string }) {
+  const domain = domainOf(item);
+  const src = domain ? faviconUrl(domain, 64) : null;
   const [, force] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  const [instant] = useState(() => !!src && loadedOnce.has(src));
+  const [loaded, setLoaded] = useState(instant);
   if (item.sourceType === "community") {
     return <Avatar name={item.author ?? item.source} size={size} className={className} />;
   }
-  const domain = domainOf(item);
-  const src = domain ? faviconUrl(domain, 64) : null;
   const Fallback = item.sourceType === "social" ? MessagesSquare : Newspaper;
   return (
     <span className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded bg-hover text-muted", className)} style={{ width: size, height: size }} aria-hidden>
@@ -44,12 +47,15 @@ export function SourceIcon({ item, size = 20, className }: { item: Pick<FeedItem
           height={size}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
+          onLoad={() => {
+            loadedOnce.add(src);
+            setLoaded(true);
+          }}
           onError={() => {
             failed.add(src);
             force((n) => n + 1);
           }}
-          className={cn("absolute inset-0 h-full w-full bg-white object-cover transition-opacity", loaded ? "opacity-100" : "opacity-0")}
+          className={cn("absolute inset-0 h-full w-full bg-white object-cover", !instant && "transition-opacity", loaded ? "opacity-100" : "opacity-0")}
         />
       )}
     </span>

@@ -6,7 +6,7 @@
 // Forma: los logos de empresa son cuadrados (muchos traen su propio fondo), así
 // que se muestran a sangre en un cuadrado de esquinas suaves, sin marco ni relleno
 // blanco alrededor. Los de cripto ya son circulares y se muestran tal cual.
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Activity, Building2, Coins, Cpu, DollarSign, Droplet, Euro, Landmark, TrendingUp, type LucideIcon } from "lucide-react";
 import { ASSET_MAP } from "@/lib/assets";
 import { initialsOf, logoSources } from "@/lib/logos";
@@ -24,8 +24,19 @@ const MACRO_GLYPH: Partial<Record<string, LucideIcon>> = {
   US10Y: Landmark,
 };
 
-// URLs que ya fallaron en esta sesión: no se vuelven a intentar.
+// Estado compartido entre todas las instancias (vive mientras dure la pestaña):
+//  · failed: URLs que fallaron, no se vuelven a intentar.
+//  · good: la URL que ya cargó bien para cada símbolo. Se reutiliza siempre, así un
+//    logo no cambia de fuente (ni vuelve a hacer el fundido) al refrescarse los datos
+//    o al volver a montarse la lista. Esto evita el parpadeo.
 const failed = new Set<string>();
+const good = new Map<string, string>();
+
+function pickSource(symbol: string): string | undefined {
+  const known = good.get(symbol);
+  if (known) return known;
+  return logoSources(symbol).find((u) => !failed.has(u));
+}
 
 interface Props {
   symbol: string;
@@ -46,26 +57,38 @@ function AssetLogoInner({ symbol, name, size = 28, className, shape, onColor = f
   const def = ASSET_MAP[symbol];
   const label = name ?? def?.name ?? symbol;
   const Glyph = MACRO_GLYPH[symbol];
-  const [, force] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  // La fuente se elige una vez al montar y solo cambia si falla: que lleguen datos
+  // nuevos (p. ej. el logo oficial de CoinGecko) no provoca un cambio de imagen.
+  const [src, setSrc] = useState(() => (Glyph ? undefined : pickSource(symbol)));
+  // Si la imagen ya cargó antes (otra instancia o un montaje anterior) se muestra al
+  // instante, sin iniciales ni fundido.
+  const [known] = useState(() => !!src && good.get(symbol) === src);
+  const [loaded, setLoaded] = useState(known);
   const imgRef = useRef<HTMLImageElement>(null);
-  const src = Glyph ? undefined : logoSources(symbol).find((u) => !failed.has(u));
   const isCrypto = def?.assetClass === "crypto";
   const round = (shape ?? (isCrypto ? "full" : "md")) === "full";
 
+  const ok = (url: string | undefined) => {
+    if (!url) return;
+    good.set(symbol, url);
+    setLoaded(true);
+  };
   const fail = (url: string | undefined) => {
     if (!url) return;
     failed.add(url);
+    if (good.get(symbol) === url) good.delete(symbol);
     setLoaded(false);
-    force((n) => n + 1);
+    setSrc(pickSource(symbol));
   };
 
-  // Errores ocurridos antes de hidratar no disparan onError: los detectamos aquí.
-  useEffect(() => {
+  // Errores/cargas ocurridos antes de hidratar no disparan onLoad/onError: los
+  // detectamos antes de pintar para no mostrar un fotograma de iniciales.
+  useLayoutEffect(() => {
     const img = imgRef.current;
     if (!img || !img.complete) return;
     if (img.naturalWidth === 0) fail(src);
-    else setLoaded(true);
+    else ok(src);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   return (
@@ -93,12 +116,12 @@ function AssetLogoInner({ symbol, name, size = 28, className, shape, onColor = f
           alt=""
           width={size}
           height={size}
-          loading="lazy"
+          loading={known ? "eager" : "lazy"}
           decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={(e) => (e.currentTarget.naturalWidth > 1 ? setLoaded(true) : fail(src))}
+          onLoad={(e) => (e.currentTarget.naturalWidth > 1 ? ok(src) : fail(src))}
           onError={() => fail(src)}
-          className={cn("absolute inset-0 h-full w-full transition-opacity duration-200", isCrypto ? "object-contain" : "object-cover", loaded ? "opacity-100" : "opacity-0")}
+          className={cn("absolute inset-0 h-full w-full", !known && "transition-opacity duration-200", isCrypto ? "object-contain" : "object-cover", loaded ? "opacity-100" : "opacity-0")}
         />
       )}
     </span>

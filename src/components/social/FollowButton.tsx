@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { UserCheck, UserPlus } from "lucide-react";
 import { useSession } from "@/components/providers/Session";
 import { useToast } from "@/components/providers/Toaster";
 import { cn } from "@/lib/utils";
@@ -28,13 +27,16 @@ export function FollowButton({ username, className }: { username: string; classN
           setBusy(false);
         }
       }}
-      className={cn("btn h-8 shrink-0 px-3 text-xs", on ? "bg-hover text-strong" : "btn-primary", className)}
+      className={cn(
+        "btn h-8 shrink-0 rounded-full px-4 text-[13px] font-semibold",
+        on ? "border-line-strong text-strong hover:border-bear/50 hover:bg-bear/10 hover:text-bear" : "border-strong bg-strong text-canvas hover:border-soft hover:bg-soft hover:text-canvas",
+        className,
+      )}
       aria-pressed={on}
       aria-label={on ? t("common.unfollow") : t("common.follow")}
       title={on ? t("common.unfollow") : t("common.follow")}
     >
-      {on ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
-      <span className="hidden sm:inline">{on ? t("common.followingBtn") : t("common.follow")}</span>
+      {on ? t("common.followingBtn") : t("common.follow")}
     </button>
   );
 }

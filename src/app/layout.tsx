@@ -12,10 +12,17 @@ export const metadata: Metadata = {
   title: { default: "Inversum · Mercados en un vistazo", template: "%s · Inversum" },
   description:
     "Lo importante del mercado en un vistazo: mapa de mercado en vivo, noticias clasificadas y operaciones de la comunidad con carteras simuladas.",
+  applicationName: "Inversum",
+  // Al añadirla a la pantalla de inicio de iOS: nombre «Inversum», pantalla completa
+  // y barra de estado sobre el fondo oscuro de la app.
+  appleWebApp: { capable: true, title: "Inversum", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+  // Versiones antiguas de iOS solo reconocen la etiqueta con prefijo «apple».
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#161A22",
+  themeColor: "#0F1116",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

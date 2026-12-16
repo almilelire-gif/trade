@@ -51,19 +51,19 @@ body {
 
 @layer components {
   .panel {
-    @apply rounded-md border border-line bg-surface;
+    @apply rounded-2xl border border-line bg-surface;
   }
   .panel-header {
-    @apply flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2 pt-3.5;
+    @apply flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2 pt-4;
   }
   .panel-title {
-    @apply flex items-center gap-2 text-[15px] font-semibold text-strong;
+    @apply flex items-center gap-2 text-[17px] font-bold text-strong;
   }
   .panel-subtitle {
     @apply mt-0.5 text-xs text-dim;
   }
   .btn {
-    @apply inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-[13px] font-medium text-fg transition-colors hover:bg-hover hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-9 select-none items-center justify-center gap-1.5 rounded-full border border-line-strong bg-transparent px-3 text-[13px] font-medium text-fg transition-colors hover:bg-hover hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
     @apply border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover hover:text-white;
@@ -72,10 +72,10 @@ body {
     @apply border-transparent bg-transparent text-muted hover:bg-hover hover:text-strong;
   }
   .input {
-    @apply h-10 w-full rounded-md border border-line-strong bg-canvas px-3 text-sm text-fg placeholder:text-dim focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40;
+    @apply h-10 w-full rounded-xl border border-line-strong bg-canvas px-3 text-sm text-fg placeholder:text-dim focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40;
   }
   .chip {
-    @apply inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-3 text-xs text-muted transition-colors hover:bg-hover hover:text-strong;
+    @apply inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full px-3 text-xs text-muted transition-colors hover:bg-hover hover:text-strong;
   }
   .chip-active {
     @apply bg-hover text-strong;
@@ -92,5 +92,47 @@ body {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* ── Estructura de la app (red social) ───────────────────────────────────────
+   Móvil: cabecera fija arriba (respeta la muesca del iPhone en modo app) y barra
+   de pestañas abajo. Escritorio (≥1024 px): navegación lateral, sin cabeceras. */
+:root {
+  --mobile-header: calc(56px + env(safe-area-inset-top));
+  --mobile-tabbar: calc(56px + env(safe-area-inset-bottom));
+}
+.app-mobile-header {
+  padding-top: env(safe-area-inset-top);
+}
+.app-main {
+  padding-top: var(--mobile-header);
+  padding-bottom: var(--mobile-tabbar);
+}
+.sticky-col-header {
+  top: var(--mobile-header);
+}
+/* Alto disponible para vistas a pantalla completa (chat). */
+.app-viewport {
+  height: calc(100dvh - var(--mobile-header) - var(--mobile-tabbar));
+}
+@media (min-width: 1024px) {
+  .app-main {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .sticky-col-header {
+    top: 0;
+  }
+  .app-viewport {
+    height: 100dvh;
+  }
+}
+.app-drawer {
+  top: var(--mobile-header);
+}
+@media (min-width: 1024px) {
+  .app-drawer {
+    top: 0;
   }
 }

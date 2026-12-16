@@ -12,15 +12,14 @@ import { useUser } from "@/components/providers/UserState";
 import { useToast } from "@/components/providers/Toaster";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/lib/utils";
+import { ColumnHeader, FeedColumns } from "@/components/layout/Columns";
 import { STYLE_KEY } from "./Profile";
 
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
-    <section id={id} className="panel scroll-mt-24">
-      <div className="panel-header">
-        <h2 className="panel-title">{title}</h2>
-      </div>
-      <div className="space-y-5 px-5 pb-5">{children}</div>
+    <section id={id} className="scroll-mt-28 border-b border-line">
+      <h2 className="px-4 pb-3 pt-5 text-[17px] font-bold text-strong sm:px-5">{title}</h2>
+      <div className="space-y-5 px-4 pb-6 sm:px-5">{children}</div>
     </section>
   );
 }
@@ -149,11 +148,8 @@ export function SettingsView() {
   };
 
   return (
-    <div className="mx-auto max-w-[820px] space-y-5">
-      <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-        <h1 className="text-xl font-semibold text-strong">{t("settings.title")}</h1>
-        <p className="text-[13px] text-dim">{t("settings.subtitle")}</p>
-      </div>
+    <FeedColumns wide rail={null}>
+      <ColumnHeader title={t("settings.title")} subtitle={t("settings.subtitle")} />
 
       <Section title={t("settings.account")} id="account">
         {me ? (
@@ -256,6 +252,6 @@ export function SettingsView() {
           </Row>
         </Section>
       )}
-    </div>
+    </FeedColumns>
   );
 }

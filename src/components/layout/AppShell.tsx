@@ -1,9 +1,11 @@
 "use client";
+// Estructura de la app: navegación lateral (escritorio) o cabecera + barra inferior
+// (móvil), y el contenido de cada página en el centro.
 import { useUI } from "@/components/providers/UIState";
 import { cn } from "@/lib/utils";
-import { TopBar } from "./TopBar";
+import { SideNav } from "./SideNav";
+import { MobileHeader } from "./MobileHeader";
 import { MobileTabBar } from "./MobileTabBar";
-import { TickerTape } from "./TickerTape";
 import { CommandPalette } from "./CommandPalette";
 import { AssetDrawer } from "@/components/asset-drawer/AssetDrawer";
 import { NewTradeModal } from "@/components/social/NewTradeModal";
@@ -16,16 +18,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { drawerSymbol } = useUI();
   return (
     <>
-      <TopBar />
-      <main
-        className={cn(
-          "min-h-dvh pb-[calc(64px+env(safe-area-inset-bottom))] pt-14 transition-[padding] duration-200 lg:pb-10",
-          drawerSymbol && "xl:pr-[440px]",
-        )}
-      >
-        <TickerTape />
-        <div className="mx-auto max-w-[1600px] px-3 pt-5 md:px-6 md:pt-6">{children}</div>
-      </main>
+      <SideNav />
+      <MobileHeader />
+      <main className={cn("app-main min-h-dvh transition-[padding] duration-200 lg:pl-[76px] xl:pl-[260px]", drawerSymbol && "2xl:pr-[440px]")}>{children}</main>
       <MobileTabBar />
       <AssetDrawer />
       <CommandPalette />

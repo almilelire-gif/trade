@@ -2,9 +2,8 @@
 // Detalle de una publicación con comentarios en hilo (respuestas anidadas).
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CornerDownRight, FileQuestion } from "lucide-react";
+import { CornerDownRight, FileQuestion } from "lucide-react";
 import type { PostCommentView } from "@/lib/social";
 import { COMMENT_MAX } from "@/lib/social";
 import { usePost } from "@/hooks/network";
@@ -16,6 +15,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TimeAgo } from "@/components/ui/TimeAgo";
 import { cn } from "@/lib/utils";
+import { ColumnHeader, FeedColumns } from "@/components/layout/Columns";
 import { PostCard } from "./PostCard";
 import { RichText } from "./RichText";
 import { UserBadges } from "./Cards";
@@ -125,7 +125,6 @@ function CommentItem({ c, replies, postId }: { c: PostCommentView; replies: Post
 
 export function PostThread({ id }: { id: string }) {
   const { t } = useSession();
-  const router = useRouter();
   const { map } = useMarket();
   const { data, isLoading, isError } = usePost(id);
   const tree = useMemo(() => {
@@ -137,14 +136,9 @@ export function PostThread({ id }: { id: string }) {
   }, [data]);
 
   return (
-    <div className="mx-auto max-w-[680px]">
-      <div className="mb-3 flex items-center gap-3">
-        <button onClick={() => (history.length > 1 ? router.back() : router.push("/"))} className="btn btn-ghost h-9 w-9 px-0" aria-label={t("common.back")}>
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <h1 className="text-xl font-semibold text-strong">{t("post.title")}</h1>
-      </div>
-      <section className="panel overflow-visible">
+    <FeedColumns>
+      <ColumnHeader back title={t("post.title")} />
+      <section>
         {isLoading ? (
           <div className="space-y-3 p-5">
             <Skeleton className="h-6 w-48" />
@@ -155,7 +149,7 @@ export function PostThread({ id }: { id: string }) {
         ) : (
           <>
             <PostCard post={data.post} quotes={map} detail />
-            <div id="comments" className="scroll-mt-24 border-t border-line px-4 py-4">
+            <div id="comments" className="scroll-mt-28 border-t border-line px-4 py-4">
               <h2 className="mb-3 text-sm font-semibold text-strong">
                 {t("post.comments")} <span className="num font-normal text-dim">{data.comments.length}</span>
               </h2>
@@ -170,6 +164,6 @@ export function PostThread({ id }: { id: string }) {
           </>
         )}
       </section>
-    </div>
+    </FeedColumns>
   );
 }

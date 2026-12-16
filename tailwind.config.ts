@@ -27,15 +27,15 @@ const config: Config = {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
-      // Esquinas contenidas (2-6 px) en toda la interfaz.
+      // Esquinas suaves, de red social: tarjetas 12-16 px, botones en píldora.
       borderRadius: {
-        sm: "2px",
-        DEFAULT: "3px",
-        md: "4px",
-        lg: "4px",
-        xl: "5px",
-        "2xl": "6px",
-        "3xl": "8px",
+        sm: "3px",
+        DEFAULT: "5px",
+        md: "8px",
+        lg: "10px",
+        xl: "12px",
+        "2xl": "16px",
+        "3xl": "22px",
       },
       fontSize: {
         "2xs": ["0.6875rem", { lineHeight: "1rem" }],

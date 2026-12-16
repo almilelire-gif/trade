@@ -22,6 +22,7 @@ import { LOCALE } from "@/lib/i18n";
 import type { TKey } from "@/lib/i18n";
 import type { TraderStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ColumnHeader, FeedColumns } from "@/components/layout/Columns";
 import { UserBadges } from "./Cards";
 import { PostList } from "./SocialFeed";
 
@@ -79,16 +80,21 @@ export function ProfilePage({ username }: { username: string }) {
 
   if (isLoading)
     return (
-      <div className="mx-auto max-w-[980px] space-y-4">
-        <Skeleton className="h-44 w-full" />
-        <Skeleton className="h-64 w-full" />
-      </div>
+      <FeedColumns wide>
+        <ColumnHeader back title={<Skeleton className="h-5 w-40" />} />
+        <Skeleton className="h-36 w-full rounded-none" />
+        <div className="space-y-3 p-4">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </FeedColumns>
     );
   if (isError || !p)
     return (
-      <div className="panel mx-auto max-w-[980px]">
+      <FeedColumns wide>
+        <ColumnHeader back title={t("nav.profile")} />
         <EmptyState icon={UserX} title={t("profile.notFound")} body={t("profile.notFoundBody", { user: username })} />
-      </div>
+      </FeedColumns>
     );
 
   const message = async () => {
@@ -108,102 +114,110 @@ export function ProfilePage({ username }: { username: string }) {
     ["charts", t("profile.charts")],
   ];
 
+  // Portada con un degradado propio de cada usuario, siempre en la gama fría de la marca.
+  const hue = 195 + ([...p.username].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % 95);
+
   return (
-    <div className="mx-auto max-w-[980px] space-y-5">
-      <section className="panel p-5 sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <Avatar name={p.username} size={88} />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight text-strong">{p.displayName}</h1>
-              <UserBadges user={p} />
-            </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-dim">
-              @{p.username}
-              {p.followsYou && <span className="rounded-[3px] bg-hover px-1.5 py-px text-[11px] text-muted">{t("profile.followsYou")}</span>}
-            </p>
-            {p.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-fg">{p.bio}</p>}
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-dim">
-              <span className="inline-flex h-5 items-center rounded-[3px] bg-hover px-2 text-[11px] text-muted">{t(STYLE_KEY[p.style] ?? "settings.styleSwing")}</span>
-              <PortfolioTypeBadge type={p.portfolioType} />
-              <span className="flex items-center gap-1">
-                <CalendarDays className="h-3.5 w-3.5" /> {t("common.joined")} {new Date(p.joinedAt).toLocaleDateString(LOCALE[t.lang], { month: "long", year: "numeric" })}
-              </span>
-            </div>
-            <div className="mt-3 flex gap-4 text-sm">
-              <button onClick={() => setFollows("following")} className="hover:underline">
-                <span className="num font-semibold text-strong">{p.following.toLocaleString(LOCALE[t.lang])}</span> <span className="text-dim">{t("common.following")}</span>
-              </button>
-              <button onClick={() => setFollows("followers")} className="hover:underline">
-                <span className="num font-semibold text-strong">{p.followers.toLocaleString(LOCALE[t.lang])}</span> <span className="text-dim">{t("common.followers")}</span>
-              </button>
+    <FeedColumns wide>
+      <ColumnHeader back title={p.displayName} subtitle={`${p.posts.toLocaleString(LOCALE[t.lang])} ${t("profile.posts").toLowerCase()}`} />
+      <section>
+        <div
+          className="h-32 sm:h-44"
+          style={{ background: `radial-gradient(120% 140% at 15% 0%, hsl(${hue} 60% 38%) 0%, hsl(${hue + 25} 45% 20%) 50%, #12151C 100%)` }}
+          aria-hidden
+        />
+        <div className="px-4 pb-4">
+          <div className="flex items-start justify-between gap-3">
+            <Avatar name={p.username} size={128} className="-mt-12 !h-[88px] !w-[88px] ring-4 ring-canvas sm:-mt-16 sm:!h-[128px] sm:!w-[128px]" />
+            <div className="mt-3 flex shrink-0 flex-wrap justify-end gap-2">
+              {isMe ? (
+                <>
+                  <Link href="/settings" className="btn h-9 rounded-full px-4 font-semibold">
+                    <Pencil className="h-4 w-4" /> {t("profile.edit")}
+                  </Link>
+                  <button className="btn btn-primary h-9 rounded-full px-4 font-semibold" onClick={() => openNewTrade()}>
+                    <Plus className="h-4 w-4" /> <span className="hidden sm:inline">{t("nav.publishTrade")}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  {(p.canMessage || !me) && (
+                    <button className="btn h-9 w-9 rounded-full px-0" onClick={() => void message()} title={t("common.message")} aria-label={t("common.message")}>
+                      <Mail className="h-4 w-4" />
+                    </button>
+                  )}
+                  <FollowButton username={p.username} className="h-9 px-5 text-sm" />
+                </>
+              )}
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {isMe ? (
-              <>
-                <Link href="/settings" className="btn h-10">
-                  <Pencil className="h-4 w-4" /> {t("profile.edit")}
-                </Link>
-                <button className="btn btn-primary h-10" onClick={() => openNewTrade()}>
-                  <Plus className="h-4 w-4" /> {t("nav.publishTrade")}
-                </button>
-              </>
-            ) : (
-              <>
-                {(p.canMessage || !me) && (
-                  <button className="btn h-10" onClick={() => void message()} title={t("common.message")}>
-                    <Mail className="h-4 w-4" /> <span className="hidden sm:inline">{t("common.message")}</span>
-                  </button>
-                )}
-                <FollowButton username={p.username} className="h-10 px-4 text-sm" />
-              </>
-            )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <h1 className="text-[22px] font-bold leading-tight tracking-tight text-strong">{p.displayName}</h1>
+            <UserBadges user={p} />
+          </div>
+          <p className="flex flex-wrap items-center gap-2 text-[15px] text-dim">
+            @{p.username}
+            {p.followsYou && <span className="rounded bg-hover px-1.5 py-px text-[11px] text-muted">{t("profile.followsYou")}</span>}
+          </p>
+          {p.bio && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-fg">{p.bio}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-dim">
+            <span className="inline-flex h-6 items-center rounded-full bg-hover px-2.5 text-xs text-soft">{t(STYLE_KEY[p.style] ?? "settings.styleSwing")}</span>
+            <PortfolioTypeBadge type={p.portfolioType} />
+            <span className="flex items-center gap-1">
+              <CalendarDays className="h-4 w-4" /> {t("common.joined")} {new Date(p.joinedAt).toLocaleDateString(LOCALE[t.lang], { month: "long", year: "numeric" })}
+            </span>
+          </div>
+          <div className="mt-3 flex gap-5 text-sm">
+            <button onClick={() => setFollows("following")} className="hover:underline">
+              <span className="num font-semibold text-strong">{p.following.toLocaleString(LOCALE[t.lang])}</span> <span className="text-dim">{t("common.following")}</span>
+            </button>
+            <button onClick={() => setFollows("followers")} className="hover:underline">
+              <span className="num font-semibold text-strong">{p.followers.toLocaleString(LOCALE[t.lang])}</span> <span className="text-dim">{t("common.followers")}</span>
+            </button>
           </div>
         </div>
       </section>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-line" role="tablist">
+      <div className="flex overflow-x-auto border-b border-line [scrollbar-width:none]" role="tablist">
         {tabs.map(([v, label]) => (
           <button
             key={v}
             role="tab"
             aria-selected={tab === v}
             onClick={() => setTab(v)}
-            className={cn("relative h-11 shrink-0 px-4 text-sm font-medium transition-colors", tab === v ? "text-strong" : "text-dim hover:text-strong")}
+            className={cn("relative h-[52px] min-w-[96px] flex-1 shrink-0 whitespace-nowrap px-4 text-[15px] transition-colors hover:bg-hover/70", tab === v ? "font-semibold text-strong" : "font-medium text-dim")}
           >
             {label}
-            {v === "posts" && <span className="num ml-1.5 text-xs font-normal text-dim">{p.posts}</span>}
-            {tab === v && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded bg-brand" />}
+            {tab === v && <span className="absolute bottom-0 left-1/2 h-1 w-12 -translate-x-1/2 rounded-full bg-brand" />}
           </button>
         ))}
       </div>
 
-      {tab === "posts" && (
-        <section className="panel overflow-visible">
-          <PostList feed="user" username={p.username} empty={<p className="p-6 text-center text-sm text-dim">{t("profile.noPosts")}</p>} />
-        </section>
+      {tab === "posts" && <PostList feed="user" username={p.username} empty={<p className="p-8 text-center text-sm text-dim">{t("profile.noPosts")}</p>} />}
+      {tab === "trades" && (
+        <div className="p-3 sm:p-4">
+          <TraderProfile username={p.username} embedded />
+        </div>
       )}
-      {tab === "trades" && <TraderProfile username={p.username} embedded />}
       {tab === "saved" && isMe && (
-        <section className="panel overflow-visible">
+        <>
           <p className="border-b border-line-soft px-4 py-2.5 text-xs text-dim">{t("profile.savedPrivate")}</p>
-          <PostList feed="saved" empty={<p className="p-6 text-center text-sm text-dim">{t("profile.noSaved")}</p>} />
-        </section>
+          <PostList feed="saved" empty={<p className="p-8 text-center text-sm text-dim">{t("profile.noSaved")}</p>} />
+        </>
       )}
       {tab === "charts" && (
-        <div className={cn("grid grid-cols-1 gap-5", isMe && "lg:grid-cols-2")}>
-          {isMe && <WatchlistPanel className="max-h-[640px] self-start" />}
-          <section className="panel self-start overflow-visible">
-            <div className="panel-header">
-              <h2 className="panel-title">{t("profile.sharedCharts")}</h2>
+        <>
+          {isMe && (
+            <div className="border-b border-line p-3 sm:p-4">
+              <WatchlistPanel className="max-h-[520px]" />
             </div>
-            <PostList feed="charts" username={p.username} empty={<p className="p-6 text-center text-sm text-dim">{t("profile.noCharts")}</p>} />
-          </section>
-        </div>
+          )}
+          <h2 className="px-4 pb-1 pt-4 text-[17px] font-bold text-strong">{t("profile.sharedCharts")}</h2>
+          <PostList feed="charts" username={p.username} empty={<p className="p-8 text-center text-sm text-dim">{t("profile.noCharts")}</p>} />
+        </>
       )}
 
       <FollowsModal username={p.username} kind={follows} onClose={() => setFollows(null)} />
-    </div>
+    </FeedColumns>
   );
 }

@@ -139,14 +139,17 @@ export function Composer({ preset, onDone, autoFocus = false, className }: { pre
 
   if (!me)
     return (
-      <div className={cn("flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center", className)}>
-        <p className="min-w-0 flex-1 text-sm text-muted">{t("auth.requiredBody")}</p>
-        <button className="btn btn-primary h-9" onClick={() => openAuth("signup")}>
-          {t("nav.signup")}
-        </button>
-        <button className="btn h-9" onClick={() => void demo().catch(() => undefined)}>
-          {t("auth.demo")}
-        </button>
+      <div className={cn("px-4 py-5", className)}>
+        <p className="text-[17px] font-bold text-strong">{t("nav.joinTitle")}</p>
+        <p className="mt-1 text-sm text-muted">{t("nav.joinBody")}</p>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <button className="btn btn-primary h-10 rounded-full px-5 font-semibold" onClick={() => openAuth("signup")}>
+            {t("nav.signup")}
+          </button>
+          <button className="btn h-10 rounded-full px-5 font-semibold" onClick={() => void demo().catch(() => undefined)}>
+            {t("auth.demo")}
+          </button>
+        </div>
       </div>
     );
 
@@ -214,25 +217,26 @@ export function Composer({ preset, onDone, autoFocus = false, className }: { pre
         <div className="flex flex-wrap items-center gap-1 border-t border-line-soft pt-3">
           {!quote && (
             <>
-              <button className={cn("chip", picker === "news" && "chip-active")} onClick={() => setPicker((p) => (p === "news" ? null : "news"))}>
-                <Newspaper className="h-3.5 w-3.5" /> {t("composer.attachNews")}
+              <button title={t("composer.attachNews")} className={cn("chip rounded-full px-2.5", picker === "news" && "chip-active")} onClick={() => setPicker((p) => (p === "news" ? null : "news"))}>
+                <Newspaper className="h-[18px] w-[18px] text-brand-text" /> <span className="hidden sm:inline">{t("composer.attachNews")}</span>
               </button>
-              <button className={cn("chip", picker === "chart" && "chip-active")} onClick={() => setPicker((p) => (p === "chart" ? null : "chart"))}>
-                <LineChart className="h-3.5 w-3.5" /> {t("composer.attachChart")}
+              <button title={t("composer.attachChart")} className={cn("chip rounded-full px-2.5", picker === "chart" && "chip-active")} onClick={() => setPicker((p) => (p === "chart" ? null : "chart"))}>
+                <LineChart className="h-[18px] w-[18px] text-brand-text" /> <span className="hidden sm:inline">{t("composer.attachChart")}</span>
               </button>
               <button
-                className="chip"
+                title={t("composer.attachTrade")}
+                className="chip rounded-full px-2.5"
                 onClick={() => {
                   onDone?.();
                   openNewTrade();
                 }}
               >
-                <BarChart3 className="h-3.5 w-3.5" /> {t("composer.attachTrade")}
+                <BarChart3 className="h-[18px] w-[18px] text-brand-text" /> <span className="hidden sm:inline">{t("composer.attachTrade")}</span>
               </button>
             </>
           )}
           <span className={cn("num ml-auto text-xs", left < 0 ? "text-bear" : left < 40 ? "text-warn" : "text-dim")}>{left}</span>
-          <button onClick={submit} disabled={!canPost} className="btn btn-primary ml-2 h-9 px-4">
+          <button onClick={submit} disabled={!canPost} className="btn btn-primary ml-2 h-9 rounded-full px-5 font-semibold">
             {t("composer.publish")}
           </button>
         </div>

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { AttachmentView, PostEmbed, UserBadges } from "./Cards";
 import { RichText } from "./RichText";
 
-export function Popover({ trigger, children, align = "left" }: { trigger: (toggle: () => void, open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right" }) {
+export function Popover({ trigger, children, align = "left", up = false }: { trigger: (toggle: () => void, open: boolean) => React.ReactNode; children: (close: () => void) => React.ReactNode; align?: "left" | "right"; up?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -30,7 +30,11 @@ export function Popover({ trigger, children, align = "left" }: { trigger: (toggl
       {open && (
         <div
           role="menu"
-          className={cn("absolute top-full z-30 mt-1 min-w-[190px] animate-fade-in overflow-hidden rounded-md border border-line-strong bg-elevated py-1 shadow-xl shadow-black/40", align === "right" ? "right-0" : "left-0")}
+          className={cn(
+            "absolute z-50 min-w-[200px] animate-fade-in overflow-hidden rounded-xl border border-line-strong bg-elevated py-1 shadow-xl shadow-black/40",
+            up ? "bottom-full mb-2" : "top-full mt-1",
+            align === "right" ? "right-0" : "left-0",
+          )}
           onClick={(e) => e.stopPropagation()}
         >
           {children(() => setOpen(false))}
@@ -49,7 +53,7 @@ export function MenuItem({ icon: Icon, children, onClick, danger }: { icon: Reac
 }
 
 function Action({ icon: Icon, count, active, activeClass, label, onClick, href }: { icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; count?: number; active?: boolean; activeClass?: string; label: string; onClick?: () => void; href?: string }) {
-  const cls = cn("inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] transition-colors hover:bg-hover", active ? activeClass : "text-muted hover:text-strong");
+  const cls = cn("inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] transition-colors hover:bg-hover", active ? activeClass : "text-muted hover:text-strong");
   const inner = (
     <>
       <Icon className={cn("h-[17px] w-[17px]", active && activeClass?.includes("bear") && "fill-current")} strokeWidth={1.8} />
@@ -102,11 +106,11 @@ function PostCardImpl({ post, quotes, detail = false }: { post: PostView; quotes
 
   return (
     <article
-      className={cn("cursor-pointer border-b border-line-soft px-4 transition-colors last:border-0 hover:bg-[#1A1F28]", compact ? "py-3" : "py-4", detail && "cursor-default hover:bg-transparent")}
+      className={cn("cursor-pointer border-b border-line-soft px-4 transition-colors last:border-0 hover:bg-white/[0.025]", compact ? "py-3" : "py-4", detail && "cursor-default hover:bg-transparent")}
       onClick={() => !detail && router.push(`/post/${p.id}`)}
     >
       {plainRepost && (
-        <p className="mb-2 flex items-center gap-1.5 pl-[52px] text-xs font-medium text-dim">
+        <p className="mb-2 flex items-center gap-1.5 pl-[56px] text-xs font-semibold text-dim">
           <Repeat2 className="h-3.5 w-3.5" />
           <Link href={`/trader/${post.author.username}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
             {post.author.username === me?.username ? t("common.you") : t("post.reposted", { name: post.author.displayName })}
@@ -115,11 +119,11 @@ function PostCardImpl({ post, quotes, detail = false }: { post: PostView; quotes
       )}
       <div className="flex gap-3">
         <Link href={`/trader/${p.author.username}`} onClick={(e) => e.stopPropagation()} className="shrink-0">
-          <Avatar name={p.author.username} size={compact ? 34 : 40} />
+          <Avatar name={p.author.username} size={compact ? 36 : 44} />
         </Link>
         <div className="min-w-0 flex-1">
           <header className="flex items-center gap-1.5 text-sm">
-            <Link href={`/trader/${p.author.username}`} onClick={(e) => e.stopPropagation()} className="truncate font-medium text-strong hover:underline">
+            <Link href={`/trader/${p.author.username}`} onClick={(e) => e.stopPropagation()} className="truncate font-semibold text-strong hover:underline">
               {p.author.displayName}
             </Link>
             <UserBadges user={p.author} />

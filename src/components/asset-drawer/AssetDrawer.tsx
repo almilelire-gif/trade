@@ -72,10 +72,10 @@ export function AssetDrawer() {
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={closeAsset} />
+      <div className="fixed inset-0 z-40 bg-black/50 2xl:hidden" onClick={closeAsset} />
       <aside
         key={drawerSymbol}
-        className="fixed bottom-0 right-0 top-14 z-50 flex w-full animate-slide-in-right flex-col border-l border-line bg-surface shadow-xl shadow-black/40 sm:w-[440px]"
+        className="app-drawer fixed bottom-0 right-0 z-50 flex w-full animate-slide-in-right flex-col border-l border-line bg-surface shadow-xl shadow-black/40 sm:w-[440px]"
         aria-label={`Detalle de ${def?.name ?? drawerSymbol}`}
       >
         <header className="flex items-center gap-3 p-5 pb-3">
